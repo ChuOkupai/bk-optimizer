@@ -1,0 +1,203 @@
+---
+import type { TierSummary } from '../types';
+
+interface Props {
+  tiers: TierSummary[];
+}
+
+const { tiers } = Astro.props;
+---
+
+<section class="tiers-section">
+  <div class="section-title-wrap">
+    <h2 class="section-title">📊 Comparatif des 7 Paliers de Couronnes</h2>
+    <p class="section-desc">
+      Tous les paliers ne se valent pas ! Découvrez la rentabilité moyenne et le meilleur choix pour chaque palier.
+    </p>
+  </div>
+
+  <div class="tiers-grid">
+    {tiers.map((t) => {
+      const isTopTier = t.tier === 40 || t.tier === 240;
+      return (
+        <div class={`tier-card ${isTopTier ? 'tier-highlight' : ''}`}>
+          <div class="tier-header">
+            <span class="tier-badge">{t.tier} pts</span>
+            {isTopTier && <span class="tier-crown-badge">⭐ Très Rentable</span>}
+          </div>
+
+          <h3 class="tier-name">{t.title}</h3>
+          <span class="tier-count">{t.item_count} récompenses</span>
+
+          <div class="tier-stats">
+            <div class="stat-row">
+              <span class="stat-label">ROI Moyen :</span>
+              <span class="stat-value roi-val">{(t.avg_euro_per_crown * 100).toFixed(2)} ct / pt</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Valeur pour 1€ :</span>
+              <span class="stat-value"><strong>{t.avg_crowns_per_euro} pts</strong></span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Kcal / pt :</span>
+              <span class="stat-value">{t.avg_kcal_per_crown} kcal</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">Prot / pt :</span>
+              <span class="stat-value">{t.avg_protein_per_crown} g</span>
+            </div>
+          </div>
+
+          <div class="tier-best">
+            <span class="best-title">Top Rentable :</span>
+            <div class="best-item">
+              <span class="best-name">{t.best_financial_item.name}</span>
+              <span class="best-val">{t.best_financial_item.value.toFixed(2)}&nbsp;€</span>
+            </div>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+</section>
+
+<style>
+  .tiers-section {
+    margin: 2.5rem 0;
+  }
+
+  .section-title-wrap {
+    margin-bottom: 1.5rem;
+  }
+
+  .section-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .section-desc {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .tiers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .tier-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+
+  .tier-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--bk-gold);
+  }
+
+  .tier-highlight {
+    border-color: rgba(255, 199, 44, 0.45);
+    background: linear-gradient(180deg, rgba(255, 199, 44, 0.05), rgba(36, 32, 28, 0.95));
+  }
+
+  .tier-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .tier-badge {
+    background: var(--bk-gold);
+    color: #000;
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+  }
+
+  .tier-crown-badge {
+    font-size: 0.75rem;
+    color: var(--bk-gold);
+    font-weight: 700;
+  }
+
+  .tier-name {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .tier-count {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .tier-stats {
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 8px;
+    padding: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-size: 0.85rem;
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .stat-label {
+    color: var(--text-secondary);
+  }
+
+  .stat-value {
+    color: var(--text-primary);
+  }
+
+  .roi-val {
+    color: var(--accent-green);
+    font-weight: 700;
+  }
+
+  .tier-best {
+    margin-top: auto;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--border-color);
+  }
+
+  .best-title {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .best-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 0.25rem;
+  }
+
+  .best-name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--bk-cream);
+  }
+
+  .best-val {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--bk-gold);
+  }
+</style>

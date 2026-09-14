@@ -1,0 +1,132 @@
+---
+interface Props {
+  userCrowns?: number;
+  restaurantName?: string;
+  totalRewards?: number;
+}
+
+const {
+  userCrowns = 494,
+  restaurantName = "Paris Parvis Saint-Lazare",
+  totalRewards = 72
+} = Astro.props;
+---
+
+<header class="header">
+  <div class="header-container">
+    <div class="brand">
+      <div class="logo-icon">👑</div>
+      <div>
+        <h1 class="brand-title">BK KINGDOM <span class="brand-accent">OPTIMIZER</span></h1>
+        <p class="brand-subtitle">Étude mathématique de rentabilité des récompenses de fidélité Burger King</p>
+      </div>
+    </div>
+
+    <div class="meta-badges">
+      <div class="badge badge-store">
+        <span class="badge-icon">📍</span>
+        <span class="badge-label">Tarifs : <strong>{restaurantName}</strong></span>
+      </div>
+
+      <div class="badge badge-crowns">
+        <span class="badge-icon">👑</span>
+        <span class="badge-label">Votre Solde : <strong>{userCrowns} Couronnes</strong></span>
+      </div>
+
+      <div class="badge badge-rewards">
+        <span class="badge-icon">🍔</span>
+        <span class="badge-label"><strong>{totalRewards}</strong> Récompenses analysées</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+  .header {
+    background: linear-gradient(180deg, #1c1815 0%, #12100e 100%);
+    border-bottom: 2px solid var(--border-color);
+    padding: 1.5rem 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(8px);
+  }
+
+  .header-container {
+    max-width: 1300px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .logo-icon {
+    font-size: 2.2rem;
+    background: linear-gradient(135deg, #ffc72c, #d62300);
+    border-radius: 12px;
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 15px rgba(214, 35, 0, 0.3);
+  }
+
+  .brand-title {
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .brand-accent {
+    color: var(--bk-gold);
+  }
+
+  .brand-subtitle {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  .meta-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: center;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 0.82rem;
+    border: 1px solid var(--border-color);
+    background: var(--bg-card);
+  }
+
+  .badge-store {
+    border-color: rgba(242, 104, 0, 0.4);
+    color: var(--bk-cream);
+  }
+
+  .badge-crowns {
+    background: linear-gradient(135deg, rgba(255, 199, 44, 0.15), rgba(214, 35, 0, 0.15));
+    border-color: var(--bk-gold);
+    color: var(--bk-gold);
+  }
+
+  .badge-rewards {
+    border-color: rgba(16, 185, 129, 0.3);
+    color: var(--accent-green);
+  }
+</style>

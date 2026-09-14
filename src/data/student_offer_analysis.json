@@ -1,0 +1,10 @@
+{
+  "description": "Comparatif d'utilisation des couronnes vs Offre Étudiante (1 Menu acheté = burger identique ou au choix à 2€)",
+  "menu_moyen_cost": 8.9,
+  "student_extra_burger_price": 2.0,
+  "key_findings": [
+    "Si vous bénéficiez de l'offre étudiante, payer 135 couronnes pour un Whopper seul (valeur 6,50€) est un arbitrage discutable : avec un menu étudiant, vous l'avez pour 2,00€.",
+    "La valeur perçue de vos 135 couronnes n'est alors que de 4,50€ (l'économie réelle par rapport à l'offre étudiante), soit 0,0333 €/couronne au lieu de 0,0481 €/couronne.",
+    "Recommandation Étudiant : Gardez vos couronnes en priorité pour le Palier 240 (Menus King Size Masters à 14,85€ -> 0,0619 €/pt) ou le Palier 80 (Snacks/King Fries/Ice Burger) non couverts par l'offre étudiante !"
+  ]
+}

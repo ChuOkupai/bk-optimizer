@@ -1,0 +1,198 @@
+[
+  {
+    "tier": 40,
+    "title": "Petits Plaisirs",
+    "item_count": 10,
+    "avg_price_alone": 2.69,
+    "avg_price_menu": 5.07,
+    "avg_price_menu_ks": 6.02,
+    "avg_euro_per_crown": 0.0674,
+    "avg_kcal_per_crown": 5.88,
+    "avg_protein_per_crown": 0.158,
+    "avg_health_ratio": 0.95,
+    "best_financial_item": {
+      "name": "Chili Cheese (4)",
+      "roi": 100.0,
+      "value": 3.95
+    },
+    "best_protein_item": {
+      "name": "Cheeseburger",
+      "prot_crown": 0.4,
+      "protein_g": 16.0
+    },
+    "best_energy_item": {
+      "name": "Sauce XXL au choix",
+      "kcal_crown": 10.32,
+      "kcal": 413.0
+    },
+    "avg_crowns_per_euro": 14.84
+  },
+  {
+    "tier": 80,
+    "title": "Snacks & Desserts",
+    "item_count": 13,
+    "avg_price_alone": 3.64,
+    "avg_price_menu": 6.05,
+    "avg_price_menu_ks": 7.12,
+    "avg_euro_per_crown": 0.0455,
+    "avg_kcal_per_crown": 3.72,
+    "avg_protein_per_crown": 0.094,
+    "avg_health_ratio": 0.57,
+    "best_financial_item": {
+      "name": "Chili Cheese (6)",
+      "roi": 69.6,
+      "value": 5.5
+    },
+    "best_protein_item": {
+      "name": "King Nuggets® (7)",
+      "prot_crown": 0.2,
+      "protein_g": 16.0
+    },
+    "best_energy_item": {
+      "name": "King Fries",
+      "kcal_crown": 6.72,
+      "kcal": 538.0
+    },
+    "avg_crowns_per_euro": 21.98
+  },
+  {
+    "tier": 120,
+    "title": "Burgers classiques",
+    "item_count": 7,
+    "avg_price_alone": 4.8,
+    "avg_price_menu": 8.69,
+    "avg_price_menu_ks": 9.64,
+    "avg_euro_per_crown": 0.04,
+    "avg_kcal_per_crown": 5.23,
+    "avg_protein_per_crown": 0.225,
+    "avg_health_ratio": 1.21,
+    "best_financial_item": {
+      "name": "Smoky Chicken",
+      "roi": 50.6,
+      "value": 6.0
+    },
+    "best_protein_item": {
+      "name": "Smoky Chicken",
+      "prot_crown": 0.375,
+      "protein_g": 45.0
+    },
+    "best_energy_item": {
+      "name": "Smoky Chicken",
+      "kcal_crown": 8.55,
+      "kcal": 1026.0
+    },
+    "avg_crowns_per_euro": 25.0
+  },
+  {
+    "tier": 135,
+    "title": "Burgers premium",
+    "item_count": 12,
+    "avg_price_alone": 6.38,
+    "avg_price_menu": 9.56,
+    "avg_price_menu_ks": 10.9,
+    "avg_euro_per_crown": 0.048,
+    "avg_kcal_per_crown": 5.3,
+    "avg_protein_per_crown": 0.211,
+    "avg_health_ratio": 1.19,
+    "best_financial_item": {
+      "name": "CBK",
+      "roi": 63.0,
+      "value": 8.4
+    },
+    "best_protein_item": {
+      "name": "Tortilla Cheese & Bacon",
+      "prot_crown": 0.333,
+      "protein_g": 45.0
+    },
+    "best_energy_item": {
+      "name": "Tortilla Cheese & Bacon",
+      "kcal_crown": 7.6,
+      "kcal": 1026.0
+    },
+    "avg_crowns_per_euro": 20.83
+  },
+  {
+    "tier": 150,
+    "title": "Menus classiques",
+    "item_count": 10,
+    "avg_price_alone": 5.3,
+    "avg_price_menu": 7.87,
+    "avg_price_menu_ks": 8.82,
+    "avg_euro_per_crown": 0.0509,
+    "avg_kcal_per_crown": 4.77,
+    "avg_protein_per_crown": 0.147,
+    "avg_health_ratio": 1.04,
+    "best_financial_item": {
+      "name": "Menu Wrap Veggie Chicken Louisiane",
+      "roi": 64.1,
+      "value": 5.8
+    },
+    "best_protein_item": {
+      "name": "Menu Smoky Chicken",
+      "prot_crown": 0.325,
+      "protein_g": 48.8
+    },
+    "best_energy_item": {
+      "name": "Menu Smoky Chicken",
+      "kcal_crown": 8.82,
+      "kcal": 1323.0
+    },
+    "avg_crowns_per_euro": 19.65
+  },
+  {
+    "tier": 200,
+    "title": "Menus premium",
+    "item_count": 12,
+    "avg_price_alone": 7.3,
+    "avg_price_menu": 10.79,
+    "avg_price_menu_ks": 11.74,
+    "avg_euro_per_crown": 0.0485,
+    "avg_kcal_per_crown": 5.12,
+    "avg_protein_per_crown": 0.173,
+    "avg_health_ratio": 1.38,
+    "best_financial_item": {
+      "name": "Menu CBK",
+      "roi": 55.2,
+      "value": 10.4
+    },
+    "best_protein_item": {
+      "name": "Menu CBK",
+      "prot_crown": 0.249,
+      "protein_g": 49.8
+    },
+    "best_energy_item": {
+      "name": "Menu CBK",
+      "kcal_crown": 7.04,
+      "kcal": 1407.0
+    },
+    "avg_crowns_per_euro": 20.62
+  },
+  {
+    "tier": 240,
+    "title": "Festin du King",
+    "item_count": 8,
+    "avg_price_alone": 9.94,
+    "avg_price_menu": 13.06,
+    "avg_price_menu_ks": 14.01,
+    "avg_euro_per_crown": 0.0584,
+    "avg_kcal_per_crown": 4.37,
+    "avg_protein_per_crown": 0.15,
+    "avg_health_ratio": 1.44,
+    "best_financial_item": {
+      "name": "Kit Maillots de foot",
+      "roi": 77.4,
+      "value": 15.0
+    },
+    "best_protein_item": {
+      "name": "Menu King Size Double CBK",
+      "prot_crown": 0.214,
+      "protein_g": 51.3
+    },
+    "best_energy_item": {
+      "name": "Menu King Size Double CBK",
+      "kcal_crown": 6.35,
+      "kcal": 1525.0
+    },
+    "avg_crowns_per_euro": 17.12
+  }
+]

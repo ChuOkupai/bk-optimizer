@@ -1,0 +1,15 @@
+{
+  "name": "bk_optimizer",
+  "version": "1.0.0",
+  "description": "Burger King Loyalty Points Optimizer - Etude et comparatif de rentabilité",
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^7.3.2",
+    "typescript": "^7.0.2"
+  }
+}

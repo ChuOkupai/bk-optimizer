@@ -1,0 +1,790 @@
+---
+import type { RewardItem } from '../types';
+
+interface Props {
+  rewards: RewardItem[];
+}
+
+const { rewards } = Astro.props;
+---
+
+<section class="explorer-section" id="explorer">
+  <div class="explorer-header">
+    <div>
+      <h2 class="explorer-title">🎯 Explorateur et Classement Intelligent</h2>
+      <p class="explorer-subtitle">Filtrez, triez et optimisez vos points selon vos propres objectifs alimentaires et financiers.</p>
+    </div>
+  </div>
+
+  <!-- Filter & Controls Toolbar -->
+  <div class="toolbar">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="searchInput" placeholder="Rechercher un produit (ex: Whopper, King Fries, Master...)" />
+    </div>
+
+    <div class="controls-row">
+      <!-- Tier Filter -->
+      <div class="pill-group" id="tierFilters">
+        <button class="pill active" data-tier="all">Tous Paliers</button>
+        <button class="pill" data-tier="40">40 pts</button>
+        <button class="pill" data-tier="80">80 pts</button>
+        <button class="pill" data-tier="120">120 pts</button>
+        <button class="pill" data-tier="135">135 pts</button>
+        <button class="pill" data-tier="150">150 pts</button>
+        <button class="pill" data-tier="200">200 pts</button>
+        <button class="pill" data-tier="240">240 pts</button>
+      </div>
+
+      <!-- Type Filter -->
+      <div class="pill-group" id="typeFilters">
+        <button class="pill active" data-type="all">Tous Types</button>
+        <button class="pill" data-type="PRODUCT">Produits Seuls</button>
+        <button class="pill" data-type="MENU">Menus Complets</button>
+      </div>
+
+      <!-- Sorting -->
+      <div class="sort-box">
+        <label for="sortSelect">Trier par :</label>
+        <select id="sortSelect">
+          <option value="composite">⚖️ Score Composite Équilibré</option>
+          <option value="financial">💰 ROI Financier (€ / point)</option>
+          <option value="protein">💪 Protéines / point (Muscle)</option>
+          <option value="energy">🔥 Calories / point (Bulk)</option>
+          <option value="health">🥗 Équilibre Santé (Ratio)</option>
+          <option value="price">🏷️ Valeur en Carte (€)</option>
+          <option value="points">👑 Coût en Couronnes</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Grid -->
+  <div class="product-grid" id="productGrid">
+    {rewards.map((r) => (
+      <div
+        class="product-card"
+        data-id={r.id}
+        data-name={r.name.toLowerCase()}
+        data-tier={r.tier}
+        data-type={r.type}
+        data-score-composite={r.score_composite}
+        data-score-financial={r.score_financial}
+        data-score-protein={r.score_protein}
+        data-score-energy={r.score_energy}
+        data-score-health={r.score_health}
+        data-price={r.price_alone}
+        data-points={r.tier}
+      >
+        <div class="card-image-wrap">
+          {r.image_url ? (
+            <img src={r.image_url} alt={r.name} loading="lazy" class="product-img" />
+          ) : (
+            <div class="img-placeholder">🍔</div>
+          )}
+          <span class="badge-tier">{r.tier} pts</span>
+          {r.type === 'MENU' && <span class="badge-menu">Menu</span>}
+        </div>
+
+        <div class="card-body">
+          <div class="card-category">{r.tier_category}</div>
+          <h3 class="card-name">{r.name}</h3>
+
+          <div class="price-row">
+            <div class="price-item">
+              <span class="price-label">{r.type === 'MENU' ? 'Menu Moyen' : 'Prix Solo'}</span>
+              <span class="price-value">{(r.type === 'MENU' ? r.price_menu : r.price_alone).toFixed(2)}&nbsp;€</span>
+            </div>
+            <div class="price-item text-right">
+              <span class="price-label">ROI Direct</span>
+              <span class="roi-highlight">{(r.euro_per_crown_alone * 100).toFixed(1)} ct/pt</span>
+            </div>
+          </div>
+
+          <!-- Macro Quick Pills -->
+          <div class="macros-pills">
+            <span class="macro-tag kcal-tag">{r.kcal} kcal</span>
+            <span class="macro-tag prot-tag">{r.protein_g}g prot</span>
+            <span class="macro-tag bad-tag">{(r.saturated_fats_g + r.sugars_g + r.salt_g).toFixed(1)}g gras/suc/sel</span>
+          </div>
+
+          <!-- Composite Score Bar -->
+          <div class="score-container">
+            <div class="score-header">
+              <span class="score-label">Score Global Rentabilité</span>
+              <span class="score-value">{r.score_composite}/100</span>
+            </div>
+            <div class="score-bar">
+              <div class="score-fill" style={`width: ${r.score_composite}%`}></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    ))}
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-overlay" id="detailModal">
+    <div class="modal-content">
+      <button class="modal-close" id="modalClose">&times;</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+</section>
+
+<script>
+  // Client-side filtering & sorting
+  const searchInput = document.getElementById('searchInput') as HTMLInputElement;
+  const tierButtons = document.querySelectorAll('#tierFilters .pill');
+  const typeButtons = document.querySelectorAll('#typeFilters .pill');
+  const sortSelect = document.getElementById('sortSelect') as HTMLSelectElement;
+  const productGrid = document.getElementById('productGrid') as HTMLElement;
+  const cards = Array.from(document.querySelectorAll('.product-card')) as HTMLElement[];
+
+  const modal = document.getElementById('detailModal') as HTMLElement;
+  const modalClose = document.getElementById('modalClose') as HTMLElement;
+  const modalBody = document.getElementById('modalBody') as HTMLElement;
+
+  let currentTier = 'all';
+  let currentType = 'all';
+  let searchQuery = '';
+  let currentSort = 'composite';
+
+  function filterAndSort() {
+    let visibleCards = cards.filter(card => {
+      const name = card.dataset.name || '';
+      const tier = card.dataset.tier || '';
+      const type = card.dataset.type || '';
+
+      const matchesSearch = searchQuery === '' || name.includes(searchQuery);
+      const matchesTier = currentTier === 'all' || tier === currentTier;
+      const matchesType = currentType === 'all' || type === currentType;
+
+      const isVisible = matchesSearch && matchesTier && matchesType;
+      card.style.display = isVisible ? 'flex' : 'none';
+      return isVisible;
+    });
+
+    // Sort
+    visibleCards.sort((a, b) => {
+      let valA = 0;
+      let valB = 0;
+
+      if (currentSort === 'composite') {
+        valA = parseFloat(a.dataset.scoreComposite || '0');
+        valB = parseFloat(b.dataset.scoreComposite || '0');
+        return valB - valA;
+      } else if (currentSort === 'financial') {
+        valA = parseFloat(a.dataset.scoreFinancial || '0');
+        valB = parseFloat(b.dataset.scoreFinancial || '0');
+        return valB - valA;
+      } else if (currentSort === 'protein') {
+        valA = parseFloat(a.dataset.scoreProtein || '0');
+        valB = parseFloat(b.dataset.scoreProtein || '0');
+        return valB - valA;
+      } else if (currentSort === 'energy') {
+        valA = parseFloat(a.dataset.scoreEnergy || '0');
+        valB = parseFloat(b.dataset.scoreEnergy || '0');
+        return valB - valA;
+      } else if (currentSort === 'health') {
+        valA = parseFloat(a.dataset.scoreHealth || '0');
+        valB = parseFloat(b.dataset.scoreHealth || '0');
+        return valB - valA;
+      } else if (currentSort === 'price') {
+        valA = parseFloat(a.dataset.price || '0');
+        valB = parseFloat(b.dataset.price || '0');
+        return valB - valA;
+      } else if (currentSort === 'points') {
+        valA = parseFloat(a.dataset.points || '0');
+        valB = parseFloat(b.dataset.points || '0');
+        return valA - valB;
+      }
+      return 0;
+    });
+
+    visibleCards.forEach(c => productGrid.appendChild(c));
+  }
+
+  searchInput?.addEventListener('input', (e) => {
+    searchQuery = (e.target as HTMLInputElement).value.toLowerCase().trim();
+    filterAndSort();
+  });
+
+  tierButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tierButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTier = (btn as HTMLElement).dataset.tier || 'all';
+      filterAndSort();
+    });
+  });
+
+  typeButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      typeButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentType = (btn as HTMLElement).dataset.type || 'all';
+      filterAndSort();
+    });
+  });
+
+  sortSelect?.addEventListener('change', (e) => {
+    currentSort = (e.target as HTMLSelectElement).value;
+    filterAndSort();
+  });
+
+  // Modal handler
+  cards.forEach(card => {
+    card.addEventListener('click', () => {
+      const name = card.querySelector('.card-name')?.textContent || '';
+      const category = card.querySelector('.card-category')?.textContent || '';
+      const img = card.querySelector('.product-img')?.getAttribute('src') || '';
+      const tier = card.dataset.tier;
+      const price = card.dataset.price;
+      const type = card.dataset.type;
+      const score = card.dataset.scoreComposite;
+      const kcal = card.querySelector('.kcal-tag')?.textContent || '';
+      const prot = card.querySelector('.prot-tag')?.textContent || '';
+      const bad = card.querySelector('.bad-tag')?.textContent || '';
+
+      modalBody.innerHTML = `
+        <div class="modal-product-layout">
+          <div class="modal-img-col">
+            ${img ? `<img src="${img}" alt="${name}" class="modal-img" />` : `<div class="img-placeholder">🍔</div>`}
+            <div class="modal-badges">
+              <span class="badge-tier">${tier} Points</span>
+              <span class="badge-type">${type === 'MENU' ? 'Menu Complet' : 'Produit Seul'}</span>
+            </div>
+          </div>
+          <div class="modal-info-col">
+            <span class="modal-cat">${category}</span>
+            <h2 class="modal-title">${name}</h2>
+
+            <div class="modal-price-box">
+              <div class="m-price-item">
+                <span>Prix Carte :</span>
+                <strong>${parseFloat(price || '0').toFixed(2)} €</strong>
+              </div>
+              <div class="m-price-item">
+                <span>ROI Direct :</span>
+                <strong class="roi-text">${((parseFloat(price || '0') / parseFloat(tier || '1')) * 100).toFixed(2)} ct / point</strong>
+              </div>
+              <div class="m-price-item">
+                <span>Score Global :</span>
+                <strong class="score-text">${score} / 100</strong>
+              </div>
+            </div>
+
+            <div class="modal-macros-box">
+              <h4>Valeurs Nutritionnelles :</h4>
+              <div class="macro-grid">
+                <div class="macro-card">
+                  <span class="m-label">Énergie</span>
+                  <span class="m-val">${kcal}</span>
+                </div>
+                <div class="macro-card">
+                  <span class="m-label">Protéines</span>
+                  <span class="m-val">${prot}</span>
+                </div>
+                <div class="macro-card">
+                  <span class="m-label">Mauvais Nutriments</span>
+                  <span class="m-val">${bad}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="modal-advice">
+              <h4>💡 Conseil d'optimisation :</h4>
+              <p>
+                ${parseInt(tier || '0') >= 200 
+                  ? "Excellente utilisation des points ! Les menus premium et King Size absorbent le coût élevé des accompagnements et boissons." 
+                  : parseInt(tier || '0') === 40 
+                  ? "Idéal pour maximiser vos fins de repas ou accompagner un menu étudiant à 2€." 
+                  : "Bonne option si vous cherchez spécifiquement ce burger, mais vérifiez si vous pouvez l'avoir à 2€ avec l'offre étudiante !"
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+      modal.classList.add('open');
+    });
+  });
+
+  modalClose?.addEventListener('click', () => modal.classList.remove('open'));
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.remove('open');
+  });
+</script>
+
+<style>
+  .explorer-section {
+    margin: 3rem 0;
+  }
+
+  .explorer-header {
+    margin-bottom: 1.5rem;
+  }
+
+  .explorer-title {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .explorer-subtitle {
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+  }
+
+  .toolbar {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 1.25rem;
+    margin-bottom: 2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .search-box {
+    position: relative;
+    width: 100%;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1.1rem;
+  }
+
+  .search-box input {
+    width: 100%;
+    padding: 0.85rem 1rem 0.85rem 2.75rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-box input:focus {
+    border-color: var(--bk-gold);
+  }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .pill {
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-color);
+    padding: 0.45rem 0.85rem;
+    border-radius: 9999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .pill:hover {
+    color: var(--text-primary);
+    border-color: var(--text-muted);
+  }
+
+  .pill.active {
+    background: var(--bk-gold);
+    color: #000;
+    border-color: var(--bk-gold);
+  }
+
+  .sort-box {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+  }
+
+  .sort-box select {
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    border: 1px solid var(--border-color);
+    padding: 0.5rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .product-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .product-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--bk-gold);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .card-image-wrap {
+    height: 170px;
+    background: #181513;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .product-img {
+    max-width: 85%;
+    max-height: 85%;
+    object-fit: contain;
+    transition: transform 0.3s;
+  }
+
+  .product-card:hover .product-img {
+    transform: scale(1.05);
+  }
+
+  .badge-tier {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    background: var(--bk-gold);
+    color: #000;
+    font-weight: 800;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+  }
+
+  .badge-menu {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+    background: var(--bk-flame);
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.72rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: 6px;
+    text-transform: uppercase;
+  }
+
+  .card-body {
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    flex-grow: 1;
+  }
+
+  .card-category {
+    font-size: 0.75rem;
+    color: var(--bk-orange);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .card-name {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.3;
+  }
+
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 0.6rem 0.8rem;
+    border-radius: 8px;
+  }
+
+  .price-label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .price-value {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-primary);
+  }
+
+  .roi-highlight {
+    font-size: 1rem;
+    font-weight: 800;
+    color: var(--accent-green);
+  }
+
+  .text-right {
+    text-align: right;
+  }
+
+  .macros-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .macro-tag {
+    font-size: 0.75rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    font-weight: 600;
+  }
+
+  .kcal-tag {
+    background: rgba(245, 166, 35, 0.15);
+    color: #f5a623;
+  }
+
+  .prot-tag {
+    background: rgba(16, 185, 129, 0.15);
+    color: #10b981;
+  }
+
+  .bad-tag {
+    background: rgba(239, 68, 68, 0.12);
+    color: #f87171;
+  }
+
+  .score-container {
+    margin-top: auto;
+    padding-top: 0.5rem;
+  }
+
+  .score-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .score-label {
+    color: var(--text-secondary);
+  }
+
+  .score-value {
+    font-weight: 800;
+    color: var(--bk-gold);
+  }
+
+  .score-bar {
+    height: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .score-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #d62300, #ffc72c);
+    border-radius: 3px;
+  }
+
+  /* Modal Styles */
+  .modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 1rem;
+  }
+
+  .modal-overlay.open {
+    display: flex;
+  }
+
+  .modal-content {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    max-width: 650px;
+    width: 100%;
+    position: relative;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 2rem;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+    font-size: 1.5rem;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  :global(.modal-product-layout) {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  :global(.modal-img-col) {
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+
+  :global(.modal-img) {
+    max-height: 180px;
+    object-fit: contain;
+  }
+
+  :global(.modal-badges) {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  :global(.badge-type) {
+    background: var(--border-color);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.25rem 0.6rem;
+    border-radius: 9999px;
+  }
+
+  :global(.modal-cat) {
+    font-size: 0.8rem;
+    color: var(--bk-orange);
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  :global(.modal-title) {
+    font-size: 1.4rem;
+    font-weight: 800;
+    margin: 0.25rem 0 1rem;
+  }
+
+  :global(.modal-price-box) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    background: rgba(0, 0, 0, 0.3);
+    padding: 1rem;
+    border-radius: 10px;
+    margin-bottom: 1.25rem;
+  }
+
+  :global(.m-price-item) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+  }
+
+  :global(.m-price-item strong) {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+  }
+
+  :global(.roi-text) {
+    color: var(--accent-green) !important;
+  }
+
+  :global(.score-text) {
+    color: var(--bk-gold) !important;
+  }
+
+  :global(.macro-grid) {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  :global(.macro-card) {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    padding: 0.75rem;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  :global(.m-label) {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  :global(.m-val) {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  :global(.modal-advice) {
+    margin-top: 1.25rem;
+    background: rgba(255, 199, 44, 0.08);
+    border: 1px solid rgba(255, 199, 44, 0.25);
+    padding: 1rem;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+
+  :global(.modal-advice h4) {
+    color: var(--bk-gold);
+    margin-bottom: 0.35rem;
+  }
+</style>
