@@ -28,100 +28,171 @@ const topHealth = [...rewards]
   .slice(0, 3);
 ---
 
-<section class="rankings-section">
+<section class="rankings-section" id="palmares">
   <div class="rankings-header">
-    <h2 class="section-title">🏆 Le Palmarès : Les Grands Gagnants par Profil</h2>
-    <p class="section-desc">Les 3 meilleures récompenses absolues selon vos critères prioritaires.</p>
+    <div class="section-badge">Excellence Stratégique</div>
+    <h2 class="section-title">Le Grand Palmarès Royal</h2>
+    <p class="section-desc">
+      Les récompenses qui dominent mathématiquement le catalogue selon vos critères prioritaires.
+    </p>
   </div>
 
   <div class="profiles-grid">
-    <!-- Profil Financier -->
-    <div class="profile-card">
-      <div class="profile-title-bar fin-header">
-        <span class="p-icon">💰</span>
+    <!-- Profil 1 : ROI Financier -->
+    <div class="profile-case case-gold">
+      <div class="case-header">
+        <div class="case-icon-box">💰</div>
         <div>
-          <h3>ROI Financier Pur</h3>
-          <span class="p-sub">€ économisé / point dépensé</span>
+          <h3 class="case-title">ROI Financier Pur</h3>
+          <span class="case-subtitle">Valeur € sauvée par couronne</span>
         </div>
       </div>
-      <div class="podium-list">
+
+      <div class="podium-items">
         {topFinancial.map((item, idx) => (
-          <div class="podium-item">
-            <span class={`rank-badge rank-${idx + 1}`}>{idx + 1}</span>
-            <div class="p-info">
-              <span class="p-name">{item.name}</span>
-              <span class="p-tier">{item.tier} pts • {item.price_alone.toFixed(2)}€</span>
+          <div class={`podium-card rank-${idx + 1}`}>
+            <div class="podium-left">
+              <span class={`medal-pill medal-${idx + 1}`}>
+                {idx === 0 ? '👑 N°1' : idx === 1 ? 'N°2' : 'N°3'}
+              </span>
+              <div class="podium-thumb-wrap">
+                {item.image_url ? (
+                  <img src={item.image_url} alt={item.name} class="podium-thumb" />
+                ) : (
+                  <div class="thumb-placeholder">🍔</div>
+                )}
+              </div>
+              <div class="podium-details">
+                <span class="podium-name">{item.name}</span>
+                <span class="podium-meta">{item.tier} pts • {item.price_alone.toFixed(2)}&nbsp;€ en carte</span>
+              </div>
             </div>
-            <span class="p-metric fin-val">{(item.euro_per_crown_alone * 100).toFixed(1)} ct/pt</span>
+
+            <div class="podium-right">
+              <span class="podium-value gold-val">
+                {(item.euro_per_crown_alone * 100).toFixed(1)} <span class="val-unit">ct/pt</span>
+              </span>
+            </div>
           </div>
         ))}
       </div>
     </div>
 
-    <!-- Profil Protéines / Muscle -->
-    <div class="profile-card">
-      <div class="profile-title-bar prot-header">
-        <span class="p-icon">💪</span>
+    <!-- Profil 2 : Protéines / Muscle -->
+    <div class="profile-case case-emerald">
+      <div class="case-header">
+        <div class="case-icon-box">💪</div>
         <div>
-          <h3>Prise de Muscle</h3>
-          <span class="p-sub">Protéines max / point</span>
+          <h3 class="case-title">Athlète & Hypertrophie</h3>
+          <span class="case-subtitle">Rendement en protéines / pt</span>
         </div>
       </div>
-      <div class="podium-list">
+
+      <div class="podium-items">
         {topProtein.map((item, idx) => (
-          <div class="podium-item">
-            <span class={`rank-badge rank-${idx + 1}`}>{idx + 1}</span>
-            <div class="p-info">
-              <span class="p-name">{item.name}</span>
-              <span class="p-tier">{item.tier} pts • {item.protein_g}g protéines</span>
+          <div class={`podium-card rank-${idx + 1}`}>
+            <div class="podium-left">
+              <span class={`medal-pill medal-${idx + 1}`}>
+                {idx === 0 ? '👑 N°1' : idx === 1 ? 'N°2' : 'N°3'}
+              </span>
+              <div class="podium-thumb-wrap">
+                {item.image_url ? (
+                  <img src={item.image_url} alt={item.name} class="podium-thumb" />
+                ) : (
+                  <div class="thumb-placeholder">🍗</div>
+                )}
+              </div>
+              <div class="podium-details">
+                <span class="podium-name">{item.name}</span>
+                <span class="podium-meta">{item.tier} pts • {item.protein_g}g protéines</span>
+              </div>
             </div>
-            <span class="p-metric prot-val">{item.protein_per_crown.toFixed(3)} g/pt</span>
+
+            <div class="podium-right">
+              <span class="podium-value emerald-val">
+                {item.protein_per_crown.toFixed(3)} <span class="val-unit">g/pt</span>
+              </span>
+            </div>
           </div>
         ))}
       </div>
     </div>
 
-    <!-- Profil Énergie Max -->
-    <div class="profile-card">
-      <div class="profile-title-bar kcal-header">
-        <span class="p-icon">🔥</span>
+    <!-- Profil 3 : Énergie & Bulk -->
+    <div class="profile-case case-flame">
+      <div class="case-header">
+        <div class="case-icon-box">🔥</div>
         <div>
-          <h3>Énergie Max & Bulk</h3>
-          <span class="p-sub">Calories max / point</span>
+          <h3 class="case-title">Masse & Énergie Max</h3>
+          <span class="case-subtitle">Densité calorique par point</span>
         </div>
       </div>
-      <div class="podium-list">
+
+      <div class="podium-items">
         {topEnergy.map((item, idx) => (
-          <div class="podium-item">
-            <span class={`rank-badge rank-${idx + 1}`}>{idx + 1}</span>
-            <div class="p-info">
-              <span class="p-name">{item.name}</span>
-              <span class="p-tier">{item.tier} pts • {item.kcal} kcal</span>
+          <div class={`podium-card rank-${idx + 1}`}>
+            <div class="podium-left">
+              <span class={`medal-pill medal-${idx + 1}`}>
+                {idx === 0 ? '👑 N°1' : idx === 1 ? 'N°2' : 'N°3'}
+              </span>
+              <div class="podium-thumb-wrap">
+                {item.image_url ? (
+                  <img src={item.image_url} alt={item.name} class="podium-thumb" />
+                ) : (
+                  <div class="thumb-placeholder">🔥</div>
+                )}
+              </div>
+              <div class="podium-details">
+                <span class="podium-name">{item.name}</span>
+                <span class="podium-meta">{item.tier} pts • {item.kcal} kcal</span>
+              </div>
             </div>
-            <span class="p-metric kcal-val">{item.kcal_per_crown.toFixed(1)} kcal/pt</span>
+
+            <div class="podium-right">
+              <span class="podium-value flame-val">
+                {item.kcal_per_crown.toFixed(1)} <span class="val-unit">kcal/pt</span>
+              </span>
+            </div>
           </div>
         ))}
       </div>
     </div>
 
-    <!-- Profil Équilibre Santé -->
-    <div class="profile-card">
-      <div class="profile-title-bar health-header">
-        <span class="p-icon">🥗</span>
+    <!-- Profil 4 : Équilibre & Clean -->
+    <div class="profile-case case-sapphire">
+      <div class="case-header">
+        <div class="case-icon-box">🥗</div>
         <div>
-          <h3>Équilibre Santé & Clean</h3>
-          <span class="p-sub">Ratio prot / (gras sat + sucre + sel)</span>
+          <h3 class="case-title">Pureté & Équilibre Noble</h3>
+          <span class="case-subtitle">Ratio prot / (gras sat + sucre + sel)</span>
         </div>
       </div>
-      <div class="podium-list">
+
+      <div class="podium-items">
         {topHealth.map((item, idx) => (
-          <div class="podium-item">
-            <span class={`rank-badge rank-${idx + 1}`}>{idx + 1}</span>
-            <div class="p-info">
-              <span class="p-name">{item.name}</span>
-              <span class="p-tier">{item.tier} pts • {item.protein_g}g prot</span>
+          <div class={`podium-card rank-${idx + 1}`}>
+            <div class="podium-left">
+              <span class={`medal-pill medal-${idx + 1}`}>
+                {idx === 0 ? '👑 N°1' : idx === 1 ? 'N°2' : 'N°3'}
+              </span>
+              <div class="podium-thumb-wrap">
+                {item.image_url ? (
+                  <img src={item.image_url} alt={item.name} class="podium-thumb" />
+                ) : (
+                  <div class="thumb-placeholder">🥗</div>
+                )}
+              </div>
+              <div class="podium-details">
+                <span class="podium-name">{item.name}</span>
+                <span class="podium-meta">{item.tier} pts • {item.protein_g}g prot</span>
+              </div>
             </div>
-            <span class="p-metric health-val">Ratio {item.health_ratio}</span>
+
+            <div class="podium-right">
+              <span class="podium-value sapphire-val">
+                {item.health_ratio.toFixed(2)} <span class="val-unit">ratio</span>
+              </span>
+            </div>
           </div>
         ))}
       </div>
@@ -131,159 +202,234 @@ const topHealth = [...rewards]
 
 <style>
   .rankings-section {
-    margin: 2.5rem 0;
+    margin: 4rem 0 3rem;
   }
 
   .rankings-header {
-    margin-bottom: 1.5rem;
+    text-align: center;
+    max-width: 700px;
+    margin: 0 auto 2.5rem;
+  }
+
+  .section-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--gold-400);
+    margin-bottom: 0.5rem;
   }
 
   .section-title {
-    font-size: 1.35rem;
-    font-weight: 800;
+    font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+    color: var(--cream-100);
+    margin-bottom: 0.6rem;
   }
 
   .section-desc {
-    font-size: 0.9rem;
-    color: var(--text-secondary);
+    font-size: 0.95rem;
+    color: var(--cream-400);
+    line-height: 1.6;
   }
 
+  /* Grid of 4 Cases */
   .profiles-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .profile-case {
+    background: linear-gradient(165deg, rgba(24, 19, 15, 0.85) 0%, rgba(13, 10, 8, 0.95) 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
     gap: 1.25rem;
-  }
-
-  .profile-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
+    box-shadow: var(--shadow-card);
+    position: relative;
     overflow: hidden;
-    display: flex;
-    flex-direction: column;
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
   }
 
-  .profile-title-bar {
-    padding: 1rem 1.25rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    border-bottom: 1px solid var(--border-color);
+  .profile-case:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-card-hover);
   }
 
-  .fin-header {
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(36, 32, 28, 0.5));
+  .case-gold {
+    border-top: 3px solid var(--gold-400);
+  }
+  .case-emerald {
+    border-top: 3px solid var(--emerald-400);
+  }
+  .case-flame {
+    border-top: 3px solid var(--flame-500);
+  }
+  .case-sapphire {
+    border-top: 3px solid var(--sapphire-400);
   }
 
-  .prot-header {
-    background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(36, 32, 28, 0.5));
-  }
-
-  .kcal-header {
-    background: linear-gradient(135deg, rgba(245, 166, 35, 0.15), rgba(36, 32, 28, 0.5));
-  }
-
-  .health-header {
-    background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(36, 32, 28, 0.5));
-  }
-
-  .p-icon {
-    font-size: 1.6rem;
-  }
-
-  .profile-title-bar h3 {
-    font-size: 1.05rem;
-    font-weight: 700;
-  }
-
-  .p-sub {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
-
-  .podium-list {
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .podium-item {
+  .case-header {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    background: rgba(0, 0, 0, 0.25);
-    padding: 0.65rem 0.85rem;
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.04);
+    gap: 0.85rem;
   }
 
-  .rank-badge {
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
+  .case-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: 1.4rem;
+  }
+
+  .case-title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--cream-100);
+  }
+
+  .case-subtitle {
+    font-size: 0.75rem;
+    color: var(--cream-400);
+  }
+
+  .podium-items {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .podium-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--border-subtle);
+    transition: all 0.2s ease;
+  }
+
+  .podium-card:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .podium-card.rank-1 {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(217, 119, 6, 0.03));
+    border-color: rgba(245, 158, 11, 0.35);
+  }
+
+  .podium-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .medal-pill {
+    font-size: 0.65rem;
     font-weight: 800;
-    font-size: 0.8rem;
+    padding: 0.2rem 0.45rem;
+    border-radius: 6px;
+    letter-spacing: 0.04em;
     flex-shrink: 0;
   }
 
-  .rank-1 {
-    background: #ffd700;
+  .medal-1 {
+    background: var(--gold-gradient);
+    color: #000;
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+  }
+  .medal-2 {
+    background: #94a3b8;
     color: #000;
   }
-
-  .rank-2 {
-    background: #c0c0c0;
-    color: #000;
-  }
-
-  .rank-3 {
-    background: #cd7f32;
+  .medal-3 {
+    background: #b45309;
     color: #fff;
   }
 
-  .p-info {
-    flex-grow: 1;
+  .podium-thumb-wrap {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     overflow: hidden;
-  }
-
-  .p-name {
-    display: block;
-    font-size: 0.88rem;
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .p-tier {
-    display: block;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
-
-  .p-metric {
-    font-size: 0.85rem;
-    font-weight: 700;
     flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.06);
   }
 
-  .fin-val {
-    color: var(--accent-green);
+  .podium-thumb {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
 
-  .prot-val {
-    color: var(--accent-blue);
+  .thumb-placeholder {
+    font-size: 1.1rem;
   }
 
-  .kcal-val {
-    color: var(--bk-gold);
+  .podium-details {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
   }
 
-  .health-val {
-    color: var(--accent-purple);
+  .podium-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--cream-100);
+    line-height: 1.25;
+  }
+
+  .podium-meta {
+    font-size: 0.72rem;
+    color: var(--cream-400);
+  }
+
+  .podium-right {
+    flex-shrink: 0;
+    text-align: right;
+  }
+
+  .podium-value {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 700;
+    display: block;
+    line-height: 1.1;
+  }
+
+  .val-unit {
+    font-size: 0.65rem;
+    font-weight: 500;
+    color: var(--cream-400);
+  }
+
+  .gold-val {
+    color: var(--gold-400);
+  }
+  .emerald-val {
+    color: var(--emerald-400);
+  }
+  .flame-val {
+    color: var(--flame-400);
+  }
+  .sapphire-val {
+    color: var(--sapphire-400);
   }
 </style>

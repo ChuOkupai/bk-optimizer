@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Header from '../components/Header.astro';
+import HeroSection from '../components/HeroSection.astro';
 import TopRankings from '../components/TopRankings.astro';
 import StudentOfferBanner from '../components/StudentOfferBanner.astro';
 import TierSummaryCards from '../components/TierSummaryCards.astro';
@@ -19,181 +20,281 @@ const tiers: TierSummary[] = tiersData as TierSummary[];
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Burger King Kingdom Optimizer | Optimisation des Couronnes</title>
-    <meta name="description" content="Étude complète de rentabilité des récompenses de fidélité Burger King : ROI financier, protéines, calories, santé et analyse offre étudiante." />
+    <title>Burger King Kingdom Optimizer | Haute Ingénierie des Couronnes</title>
+    <meta name="description" content="Étude mathématique de rentabilité des récompenses de fidélité Burger King France : ROI financier pur, protéines, calories, santé et analyse stratégique de l'offre étudiante." />
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>" />
+    
+    <!-- Preconnect Google Fonts for optimum speed -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   </head>
 
   <body>
+    <!-- Top Royal Navigation -->
     <Header userCrowns={494} restaurantName="Paris Parvis Saint-Lazare" totalRewards={rewards.length} />
 
-    <main class="main-container">
-      <!-- Introduction Banner -->
-      <section class="intro-banner">
-        <div class="intro-content">
-          <h2>Ne gaspillez plus jamais vos couronnes BK ! 👑</h2>
-          <p>
-            Chaque euro dépensé chez Burger King vous rapporte 2 couronnes (ou 4 en période x2). Mais toutes les récompenses ne se valent pas : certaines vous font économiser <strong>près de 10 centimes par point</strong>, tandis que d'autres en rapportent à peine <strong>3 centimes</strong>.
-          </p>
-          <div class="intro-stats">
-            <div class="i-stat">
-              <span class="i-num">72</span>
-              <span class="i-lbl">Récompenses analysées</span>
+    <!-- Main Container -->
+    <main class="page-container">
+      <!-- 1. Hero Section & Interactive Crown Allocator -->
+      <HeroSection rewards={rewards} defaultCrowns={494} />
+
+      <!-- 2. The Grand Royal Rankings (4 Profiles) -->
+      <TopRankings rewards={rewards} />
+
+      <!-- 3. Strategic Dossier: Student Offer Arbitrage -->
+      <StudentOfferBanner />
+
+      <!-- 4. The 7 Vaults / Paliers of the Kingdom -->
+      <TierSummaryCards tiers={tiers} />
+
+      <!-- 5. Interactive Explorer & Precision Table -->
+      <InteractiveExplorer rewards={rewards} />
+
+      <!-- 6. Methodology & Scientific Ledger -->
+      <section class="methodology-card">
+        <div class="m-card-header">
+          <div class="m-icon">📜</div>
+          <div>
+            <h3 class="m-title">Protocole Méthodologique & Intégrité des Données</h3>
+            <p class="m-sub">Relevé officiel certifié extrait en direct des services Burger King France.</p>
+          </div>
+        </div>
+
+        <div class="m-grid">
+          <div class="m-point">
+            <span class="m-point-num">01</span>
+            <div class="m-point-content">
+              <strong>Grille Tarifaire Réelle (Magasin K0122)</strong>
+              <p>Les prix solo, menus standards et surclassements King Size proviennent directement du flux API live du restaurant de <em>Paris Parvis Saint-Lazare</em> (relevé Septembre 2026).</p>
             </div>
-            <div class="i-stat">
-              <span class="i-num">7</span>
-              <span class="i-lbl">Paliers de 40 à 240 pts</span>
+          </div>
+
+          <div class="m-point">
+            <span class="m-point-num">02</span>
+            <div class="m-point-content">
+              <strong>Catalogue Nutritionnel Central</strong>
+              <p>Les 72 références ont été croisées avec les 505 entrées de la matrice nutritionnelle officielle (kcal, protéines, glucides, sucres, lipides, acides gras saturés et sel).</p>
             </div>
-            <div class="i-stat">
-              <span class="i-num">100%</span>
-              <span class="i-lbl">Valeurs officielles & Prix live</span>
+          </div>
+
+          <div class="m-point">
+            <span class="m-point-num">03</span>
+            <div class="m-point-content">
+              <strong>Calcul des Formules Menus</strong>
+              <p>Les récompenses de type menu (paliers 150, 200 et 240) intègrent le sandwich principal, la portion d'accompagnement moyenne (ou grande pour King Size) et une boisson zéro sucre.</p>
             </div>
-            <div class="i-stat">
-              <span class="i-num">5</span>
-              <span class="i-lbl">Profils d'optimisation</span>
+          </div>
+
+          <div class="m-point">
+            <span class="m-point-num">04</span>
+            <div class="m-point-content">
+              <strong>Modélisation de l'Opportunité Étudiante</strong>
+              <p>L'arbitrage intègre le coût d'opportunité réel induit par l'offre étudiante (1 menu acheté = burger au choix pour 2,00&nbsp;€), révélant la décote réelle sur les burgers des paliers 120 et 135.</p>
             </div>
           </div>
         </div>
       </section>
-
-      <!-- Section 1 : Les Grands Gagnants par Profil -->
-      <TopRankings rewards={rewards} />
-
-      <!-- Section 2 : Arbitrage Offre Étudiante -->
-      <StudentOfferBanner />
-
-      <!-- Section 3 : Comparatif des 7 Paliers -->
-      <TierSummaryCards tiers={tiers} />
-
-      <!-- Section 4 : Explorateur & Classement Interactif -->
-      <InteractiveExplorer rewards={rewards} />
-
-      <!-- Methodology Note -->
-      <section class="methodology-card">
-        <h3>📖 Méthodologie et Données</h3>
-        <ul>
-          <li><strong>Source des prix :</strong> Grille tarifaire officielle en direct du restaurant Burger King Paris Parvis Saint-Lazare (code magasin K0122, Septembre 2026).</li>
-          <li><strong>Valeurs nutritionnelles :</strong> Données officielles Burger King France issues du catalogue central (calories, protéines, lipides, acides gras saturés, glucides, sucres, sel).</li>
-          <li><strong>Calculs Menus :</strong> Les récompenses de type "Menu" (paliers 150, 200, 240) intègrent le burger principal, la portion de frites moyennes (ou grandes frites pour les menus King Size) et une boisson sans sucres de référence.</li>
-          <li><strong>Offre Étudiante :</strong> L'arbitrage compare le gain réel d'une récompense burger seule face à l'avantage étudiant (1 menu acheté = burger supplémentaire pour 2,00&nbsp;€).</li>
-        </ul>
-      </section>
     </main>
 
+    <!-- Luxury Royal Footer -->
     <footer class="footer">
       <div class="footer-inner">
-        <p>Burger King Kingdom Optimizer • Développé pour GitHub Pages avec Astro & TypeScript • 100% Statique</p>
-        <p class="footer-disclaimer">Non affilié officiellement à Burger King France. Marques et images déposées appartenant à Burger King France.</p>
+        <div class="footer-brand">
+          <span class="f-crest">👑</span>
+          <span class="f-title">BK KINGDOM OPTIMIZER</span>
+        </div>
+        <p class="f-desc">
+          Architecture statique haute performance propulsée par Astro 5 & TypeScript • Déployée sur GitHub Pages.
+        </p>
+        <div class="f-links">
+          <a href="#hero">Haut de page ↑</a>
+          <span class="f-dot">•</span>
+          <a href="#palmares">Palmarès</a>
+          <span class="f-dot">•</span>
+          <a href="#etudiants">Offre Étudiante</a>
+          <span class="f-dot">•</span>
+          <a href="#simulateur">Simulateur</a>
+          <span class="f-dot">•</span>
+          <a href="#explorateur">Explorateur</a>
+        </div>
+        <p class="footer-disclaimer">
+          Étude indépendante réalisée à des fins d'analyse algorithmique. Non affilié à Burger King France.<br />
+          Toutes les marques et photographies sont la propriété exclusive de Burger King France.
+        </p>
       </div>
     </footer>
   </body>
 </html>
 
 <style>
-  .main-container {
-    max-width: 1300px;
+  .page-container {
+    max-width: 1400px;
     margin: 0 auto;
-    padding: 2rem 1rem 4rem;
+    padding: 0 1.5rem 5rem;
   }
 
-  .intro-banner {
-    background: linear-gradient(135deg, rgba(214, 35, 0, 0.15), rgba(255, 199, 44, 0.08));
-    border: 1px solid rgba(255, 199, 44, 0.3);
-    border-radius: 16px;
-    padding: 2rem;
-    margin-bottom: 2rem;
-  }
-
-  .intro-content h2 {
-    font-size: 1.55rem;
-    font-weight: 800;
-    margin-bottom: 0.75rem;
-    color: var(--bk-cream);
-  }
-
-  .intro-content p {
-    font-size: 0.98rem;
-    color: var(--text-secondary);
-    line-height: 1.6;
-    max-width: 950px;
-  }
-
-  .intro-stats {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 1rem;
-    margin-top: 1.75rem;
-  }
-
-  .i-stat {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    padding: 1rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-
-  .i-num {
-    font-size: 1.75rem;
-    font-weight: 800;
-    color: var(--bk-gold);
-  }
-
-  .i-lbl {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-    margin-top: 0.2rem;
-  }
-
+  /* Methodology Card */
   .methodology-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    padding: 1.5rem;
-    margin-top: 3rem;
+    background: linear-gradient(165deg, rgba(20, 16, 13, 0.95) 0%, rgba(10, 8, 7, 0.98) 100%);
+    border: 1px solid var(--border-gold);
+    border-radius: var(--radius-lg);
+    padding: 2.5rem 2rem;
+    margin-top: 4.5rem;
+    box-shadow: var(--shadow-card);
   }
 
-  .methodology-card h3 {
-    font-size: 1.15rem;
-    font-weight: 700;
-    margin-bottom: 0.85rem;
-    color: var(--bk-gold);
+  .m-card-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 1.25rem;
   }
 
-  .methodology-card ul {
-    list-style-type: none;
+  .m-icon {
+    font-size: 2rem;
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .m-title {
+    font-size: 1.35rem;
+    color: var(--cream-100);
+  }
+
+  .m-sub {
+    font-size: 0.85rem;
+    color: var(--cream-400);
+  }
+
+  .m-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .m-point {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .m-point-num {
+    font-family: var(--font-mono);
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--gold-400);
+    opacity: 0.7;
+    line-height: 1;
+  }
+
+  .m-point-content {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
-    font-size: 0.88rem;
-    color: var(--text-secondary);
+    gap: 0.35rem;
   }
 
-  .methodology-card li strong {
-    color: var(--text-primary);
+  .m-point-content strong {
+    font-size: 0.92rem;
+    color: var(--cream-100);
   }
 
-  .footer {
-    background: var(--bg-secondary);
-    border-top: 1px solid var(--border-color);
-    padding: 2rem 1rem;
-    text-align: center;
+  .m-point-content p {
     font-size: 0.82rem;
-    color: var(--text-muted);
+    color: var(--cream-400);
+    line-height: 1.55;
+  }
+
+  .m-point-content em {
+    color: var(--gold-300);
+    font-style: normal;
+  }
+
+  /* Footer */
+  .footer {
+    background: linear-gradient(180deg, #0d0b09 0%, #060504 100%);
+    border-top: 1px solid var(--border-gold);
+    padding: 3.5rem 1.5rem 2.5rem;
+    text-align: center;
+    position: relative;
   }
 
   .footer-inner {
-    max-width: 1300px;
+    max-width: 900px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .footer-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .f-crest {
+    font-size: 1.4rem;
+  }
+
+  .f-title {
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .f-desc {
+    font-size: 0.85rem;
+    color: var(--cream-400);
+  }
+
+  .f-links {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    font-size: 0.82rem;
+    color: var(--cream-300);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .f-links a {
+    color: var(--cream-300);
+    transition: color 0.2s;
+  }
+
+  .f-links a:hover {
+    color: var(--gold-300);
+  }
+
+  .f-dot {
+    color: var(--text-muted);
   }
 
   .footer-disclaimer {
-    font-size: 0.75rem;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-top: 0.5rem;
+  }
+
+  @media (max-width: 640px) {
+    .page-container {
+      padding: 0 1rem 3rem;
+    }
+    .methodology-card {
+      padding: 1.5rem 1rem;
+    }
   }
 </style>

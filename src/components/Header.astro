@@ -13,29 +13,48 @@ const {
 ---
 
 <header class="header">
-  <div class="header-container">
-    <div class="brand">
-      <div class="logo-icon">👑</div>
-      <div>
-        <h1 class="brand-title">BK KINGDOM <span class="brand-accent">OPTIMIZER</span></h1>
-        <p class="brand-subtitle">Étude mathématique de rentabilité des récompenses de fidélité Burger King</p>
+  <div class="header-inner">
+    <!-- Brand / Royal Crest -->
+    <a href="#hero" class="brand">
+      <div class="crest-wrap">
+        <div class="crest-glow"></div>
+        <div class="crest-box">
+          <span class="crest-symbol">👑</span>
+        </div>
       </div>
-    </div>
+      <div class="brand-text">
+        <div class="brand-title">
+          <span class="title-main">KINGDOM</span>
+          <span class="title-accent">OPTIMIZER</span>
+        </div>
+        <span class="brand-tagline">Haute Ingénierie des Points Burger King</span>
+      </div>
+    </a>
 
-    <div class="meta-badges">
-      <div class="badge badge-store">
-        <span class="badge-icon">📍</span>
-        <span class="badge-label">Tarifs : <strong>{restaurantName}</strong></span>
+    <!-- Nav Anchors -->
+    <nav class="nav-links">
+      <a href="#palmares" class="nav-link">Palmarès</a>
+      <a href="#etudiants" class="nav-link">Arbitrage Étudiant</a>
+      <a href="#paliers" class="nav-link">Les 7 Paliers</a>
+      <a href="#simulateur" class="nav-link">Simulateur</a>
+      <a href="#explorateur" class="nav-link nav-link-highlight">Explorateur 72</a>
+    </nav>
+
+    <!-- Meta Badges & Crown Balance -->
+    <div class="header-actions">
+      <!-- Store Tag -->
+      <div class="meta-pill store-pill" title="Code Magasin Officiel : K0122">
+        <span class="dot-live"></span>
+        <span class="pill-text"><span class="pill-dim">Magasin :</span> <strong>{restaurantName}</strong></span>
       </div>
 
-      <div class="badge badge-crowns">
-        <span class="badge-icon">👑</span>
-        <span class="badge-label">Votre Solde : <strong>{userCrowns} Couronnes</strong></span>
-      </div>
-
-      <div class="badge badge-rewards">
-        <span class="badge-icon">🍔</span>
-        <span class="badge-label"><strong>{totalRewards}</strong> Récompenses analysées</span>
+      <!-- User Crown Solde Tag -->
+      <div class="meta-pill crowns-pill" id="headerCrownsPill">
+        <span class="crown-icon">👑</span>
+        <div class="crowns-content">
+          <span class="crowns-label">Votre Solde</span>
+          <span class="crowns-val" id="headerCrownsCount">{userCrowns} pts</span>
+        </div>
       </div>
     </div>
   </div>
@@ -43,90 +62,246 @@ const {
 
 <style>
   .header {
-    background: linear-gradient(180deg, #1c1815 0%, #12100e 100%);
-    border-bottom: 2px solid var(--border-color);
-    padding: 1.5rem 1rem;
     position: sticky;
     top: 0;
-    z-index: 100;
-    backdrop-filter: blur(8px);
+    z-index: 999;
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    background: rgba(8, 7, 6, 0.94);
+    border-bottom: 1px solid rgba(245, 158, 11, 0.3);
+    box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.85);
+    transition: all 0.3s ease;
   }
 
-  .header-container {
-    max-width: 1300px;
+  .header-inner {
+    max-width: 1400px;
     margin: 0 auto;
+    padding: 0.85rem 1.5rem;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
-    gap: 1.25rem;
+    justify-content: space-between;
+    gap: 1.5rem;
   }
 
+  /* Royal Crest */
   .brand {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    text-decoration: none;
+  }
+
+  .crest-wrap {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .crest-glow {
+    position: absolute;
+    inset: -2px;
+    background: var(--gold-gradient);
+    border-radius: 12px;
+    opacity: 0.6;
+    filter: blur(6px);
+    transition: opacity 0.3s;
+  }
+
+  .brand:hover .crest-glow {
+    opacity: 1;
+    filter: blur(9px);
+  }
+
+  .crest-box {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(145deg, #241c14 0%, #120e0a 100%);
+    border: 1px solid var(--gold-400);
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  }
+
+  .crest-symbol {
+    font-size: 1.4rem;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    line-height: 1.1;
+  }
+
+  .title-main {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--cream-100);
+  }
+
+  .title-accent {
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .brand-tagline {
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--cream-400);
+    font-weight: 500;
+  }
+
+  /* Navigation Links */
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .nav-link {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--cream-300);
+    transition: color 0.2s, transform 0.2s;
+    letter-spacing: 0.02em;
+    position: relative;
+    padding: 0.3rem 0;
+  }
+
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 0%;
+    height: 1.5px;
+    background: var(--gold-gradient);
+    transition: width 0.25s ease;
+  }
+
+  .nav-link:hover {
+    color: var(--gold-300);
+  }
+
+  .nav-link:hover::after {
+    width: 100%;
+  }
+
+  .nav-link-highlight {
+    color: var(--gold-400);
+    font-weight: 600;
+  }
+
+  /* Actions & Pills */
+  .header-actions {
     display: flex;
     align-items: center;
     gap: 0.85rem;
   }
 
-  .logo-icon {
-    font-size: 2.2rem;
-    background: linear-gradient(135deg, #ffc72c, #d62300);
-    border-radius: 12px;
-    width: 48px;
-    height: 48px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 15px rgba(214, 35, 0, 0.3);
-  }
-
-  .brand-title {
-    font-size: 1.45rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-  }
-
-  .brand-accent {
-    color: var(--bk-gold);
-  }
-
-  .brand-subtitle {
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
-
-  .meta-badges {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.65rem;
-    align-items: center;
-  }
-
-  .badge {
+  .meta-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.45rem 0.85rem;
-    border-radius: 9999px;
-    font-size: 0.82rem;
-    border: 1px solid var(--border-color);
-    background: var(--bg-card);
+    gap: 0.6rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--border-subtle);
+    background: rgba(26, 21, 17, 0.7);
+    font-size: 0.8rem;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    transition: all 0.25s ease;
   }
 
-  .badge-store {
-    border-color: rgba(242, 104, 0, 0.4);
-    color: var(--bk-cream);
+  .store-pill {
+    border-color: rgba(255, 255, 255, 0.1);
   }
 
-  .badge-crowns {
-    background: linear-gradient(135deg, rgba(255, 199, 44, 0.15), rgba(214, 35, 0, 0.15));
-    border-color: var(--bk-gold);
-    color: var(--bk-gold);
+  .dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--emerald-400);
+    box-shadow: 0 0 8px var(--emerald-400);
+    animation: pulseGlow 2s infinite;
   }
 
-  .badge-rewards {
-    border-color: rgba(16, 185, 129, 0.3);
-    color: var(--accent-green);
+  .pill-dim {
+    color: var(--text-muted);
+  }
+
+  .crowns-pill {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(217, 119, 6, 0.08));
+    border: 1px solid var(--gold-400);
+    box-shadow: 0 0 20px -3px rgba(245, 158, 11, 0.25);
+    padding: 0.4rem 1.1rem;
+    cursor: pointer;
+  }
+
+  .crowns-pill:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 0 25px rgba(245, 158, 11, 0.4);
+    border-color: var(--gold-300);
+  }
+
+  .crown-icon {
+    font-size: 1.15rem;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+  }
+
+  .crowns-content {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+
+  .crowns-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--gold-300);
+    font-weight: 600;
+  }
+
+  .crowns-val {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  }
+
+  @media (max-width: 1024px) {
+    .nav-links {
+      display: none;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .store-pill {
+      display: none;
+    }
+    .brand-tagline {
+      display: none;
+    }
   }
 </style>

@@ -8,58 +8,88 @@ interface Props {
 const { rewards } = Astro.props;
 ---
 
-<section class="explorer-section" id="explorer">
+<section class="explorer-section" id="explorateur">
+  <!-- Section Header -->
   <div class="explorer-header">
-    <div>
-      <h2 class="explorer-title">🎯 Explorateur et Classement Intelligent</h2>
-      <p class="explorer-subtitle">Filtrez, triez et optimisez vos points selon vos propres objectifs alimentaires et financiers.</p>
+    <div class="section-badge">Catalogue Exhaustif</div>
+    <h2 class="explorer-title">L’Atelier d’Exploration & Optimisation</h2>
+    <p class="explorer-subtitle">
+      Inspectez, triez et comparez les 72 récompenses du programme de fidélité avec leurs métriques officielles en temps réel.
+    </p>
+  </div>
+
+  <!-- Luxury Floating Control Center -->
+  <div class="control-center">
+    <!-- Search Bar & Counter -->
+    <div class="search-row">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input 
+          type="text" 
+          id="searchInput" 
+          placeholder="Rechercher un produit (ex: Whopper, King Fries, Master, Nugget, Glace...)" 
+          autocomplete="off"
+        />
+        <button id="clearSearch" class="clear-btn" title="Effacer la recherche">✕</button>
+      </div>
+
+      <div class="results-badge" id="resultsCount">
+        <span class="badge-num">{rewards.length}</span>
+        <span class="badge-txt">produits affichés</span>
+      </div>
+    </div>
+
+    <!-- Filter Controls Bar -->
+    <div class="filters-bar">
+      <!-- Tier Filter Pills -->
+      <div class="filter-group">
+        <span class="filter-label">Paliers :</span>
+        <div class="pill-group" id="tierFilters">
+          <button class="filter-pill active" data-tier="all">Tous</button>
+          <button class="filter-pill" data-tier="40">40 pts</button>
+          <button class="filter-pill" data-tier="80">80 pts</button>
+          <button class="filter-pill" data-tier="120">120 pts</button>
+          <button class="filter-pill" data-tier="135">135 pts</button>
+          <button class="filter-pill" data-tier="150">150 pts</button>
+          <button class="filter-pill" data-tier="200">200 pts</button>
+          <button class="filter-pill" data-tier="240">240 pts</button>
+        </div>
+      </div>
+
+      <!-- Type Filter Pills -->
+      <div class="filter-group">
+        <span class="filter-label">Type :</span>
+        <div class="pill-group" id="typeFilters">
+          <button class="filter-pill active" data-type="all">Tous</button>
+          <button class="filter-pill" data-type="PRODUCT">Solo & Snacks</button>
+          <button class="filter-pill" data-type="MENU">Menus Complets</button>
+        </div>
+      </div>
+
+      <!-- Sorting & View Switcher -->
+      <div class="sort-and-view">
+        <div class="sort-wrap">
+          <label for="sortSelect">Trier :</label>
+          <select id="sortSelect" class="custom-select">
+            <option value="composite">⚖️ Score Global Équilibré</option>
+            <option value="financial">💰 ROI Financier (€ / pt)</option>
+            <option value="protein">💪 Protéines / point</option>
+            <option value="energy">🔥 Calories / point</option>
+            <option value="health">🥗 Équilibre Santé (Ratio)</option>
+            <option value="price">🏷️ Valeur en Carte (€)</option>
+            <option value="points">👑 Coût en Couronnes</option>
+          </select>
+        </div>
+
+        <div class="view-switch" id="viewSwitch">
+          <button class="view-btn active" id="btnViewGrid" title="Vue Cartes Artistiques">⊞ Cartes</button>
+          <button class="view-btn" id="btnViewTable" title="Vue Tableau Haute Précision">≡ Table</button>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Filter & Controls Toolbar -->
-  <div class="toolbar">
-    <div class="search-box">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="searchInput" placeholder="Rechercher un produit (ex: Whopper, King Fries, Master...)" />
-    </div>
-
-    <div class="controls-row">
-      <!-- Tier Filter -->
-      <div class="pill-group" id="tierFilters">
-        <button class="pill active" data-tier="all">Tous Paliers</button>
-        <button class="pill" data-tier="40">40 pts</button>
-        <button class="pill" data-tier="80">80 pts</button>
-        <button class="pill" data-tier="120">120 pts</button>
-        <button class="pill" data-tier="135">135 pts</button>
-        <button class="pill" data-tier="150">150 pts</button>
-        <button class="pill" data-tier="200">200 pts</button>
-        <button class="pill" data-tier="240">240 pts</button>
-      </div>
-
-      <!-- Type Filter -->
-      <div class="pill-group" id="typeFilters">
-        <button class="pill active" data-type="all">Tous Types</button>
-        <button class="pill" data-type="PRODUCT">Produits Seuls</button>
-        <button class="pill" data-type="MENU">Menus Complets</button>
-      </div>
-
-      <!-- Sorting -->
-      <div class="sort-box">
-        <label for="sortSelect">Trier par :</label>
-        <select id="sortSelect">
-          <option value="composite">⚖️ Score Composite Équilibré</option>
-          <option value="financial">💰 ROI Financier (€ / point)</option>
-          <option value="protein">💪 Protéines / point (Muscle)</option>
-          <option value="energy">🔥 Calories / point (Bulk)</option>
-          <option value="health">🥗 Équilibre Santé (Ratio)</option>
-          <option value="price">🏷️ Valeur en Carte (€)</option>
-          <option value="points">👑 Coût en Couronnes</option>
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <!-- Product Grid -->
+  <!-- Product Grid View -->
   <div class="product-grid" id="productGrid">
     {rewards.map((r) => (
       <div
@@ -73,718 +103,1344 @@ const { rewards } = Astro.props;
         data-score-protein={r.score_protein}
         data-score-energy={r.score_energy}
         data-score-health={r.score_health}
-        data-price={r.price_alone}
+        data-price={r.type === 'MENU' ? r.price_menu : r.price_alone}
         data-points={r.tier}
       >
-        <div class="card-image-wrap">
+        <!-- Card Top Visual -->
+        <div class="card-visual-wrap">
+          <div class="product-halo"></div>
           {r.image_url ? (
             <img src={r.image_url} alt={r.name} loading="lazy" class="product-img" />
           ) : (
-            <div class="img-placeholder">🍔</div>
+            <div class="card-img-placeholder">🍔</div>
           )}
-          <span class="badge-tier">{r.tier} pts</span>
-          {r.type === 'MENU' && <span class="badge-menu">Menu</span>}
+          
+          <div class="floating-badges">
+            <span class="badge-crown">{r.tier} 👑</span>
+            {r.type === 'MENU' && <span class="badge-menu-tag">MENU</span>}
+          </div>
         </div>
 
-        <div class="card-body">
-          <div class="card-category">{r.tier_category}</div>
-          <h3 class="card-name">{r.name}</h3>
+        <!-- Card Body -->
+        <div class="card-content">
+          <div class="card-category-row">
+            <span class="card-category">{r.tier_category}</span>
+            <span class="card-roi-pill">{(r.euro_per_crown_alone * 100).toFixed(1)} ct/pt</span>
+          </div>
 
-          <div class="price-row">
-            <div class="price-item">
-              <span class="price-label">{r.type === 'MENU' ? 'Menu Moyen' : 'Prix Solo'}</span>
-              <span class="price-value">{(r.type === 'MENU' ? r.price_menu : r.price_alone).toFixed(2)}&nbsp;€</span>
+          <h3 class="card-title">{r.name}</h3>
+
+          <div class="card-pricing-row">
+            <div class="pricing-col">
+              <span class="p-label">{r.type === 'MENU' ? 'Menu Moyen' : 'Prix Unitaire'}</span>
+              <span class="p-amount">{(r.type === 'MENU' ? r.price_menu : r.price_alone).toFixed(2)}&nbsp;€</span>
             </div>
-            <div class="price-item text-right">
-              <span class="price-label">ROI Direct</span>
-              <span class="roi-highlight">{(r.euro_per_crown_alone * 100).toFixed(1)} ct/pt</span>
+            {r.price_menu_ks > 0 && (
+              <div class="pricing-col text-right">
+                <span class="p-label">King Size (+0.95€)</span>
+                <span class="p-amount-ks">{r.price_menu_ks.toFixed(2)}&nbsp;€</span>
+              </div>
+            )}
+          </div>
+
+          <!-- Macro Pills -->
+          <div class="card-macros">
+            <span class="macro-badge macro-kcal">{r.kcal} kcal</span>
+            <span class="macro-badge macro-prot">{r.protein_g}g prot</span>
+            <span class="macro-badge macro-bad">{(r.saturated_fats_g + r.sugars_g + r.salt_g).toFixed(1)}g sat/suc/sel</span>
+          </div>
+
+          <!-- Score Bar -->
+          <div class="card-score-box">
+            <div class="score-line">
+              <span class="score-title">Indice de Rentabilité</span>
+              <span class="score-number">{r.score_composite}<small>/100</small></span>
+            </div>
+            <div class="score-track">
+              <div class="score-progress" style={`width: ${r.score_composite}%`}></div>
             </div>
           </div>
 
-          <!-- Macro Quick Pills -->
-          <div class="macros-pills">
-            <span class="macro-tag kcal-tag">{r.kcal} kcal</span>
-            <span class="macro-tag prot-tag">{r.protein_g}g prot</span>
-            <span class="macro-tag bad-tag">{(r.saturated_fats_g + r.sugars_g + r.salt_g).toFixed(1)}g gras/suc/sel</span>
-          </div>
-
-          <!-- Composite Score Bar -->
-          <div class="score-container">
-            <div class="score-header">
-              <span class="score-label">Score Global Rentabilité</span>
-              <span class="score-value">{r.score_composite}/100</span>
-            </div>
-            <div class="score-bar">
-              <div class="score-fill" style={`width: ${r.score_composite}%`}></div>
-            </div>
+          <div class="card-footer-action">
+            <span class="inspect-txt">Inspecter les macros & arbitrage</span>
+            <span class="inspect-arrow">→</span>
           </div>
         </div>
       </div>
     ))}
   </div>
 
-  <!-- Detail Modal -->
-  <div class="modal-overlay" id="detailModal">
-    <div class="modal-content">
-      <button class="modal-close" id="modalClose">&times;</button>
-      <div id="modalBody"></div>
+  <!-- High Precision Table View (Initially Hidden) -->
+  <div class="table-container" id="productTableWrap" style="display: none;">
+    <table class="precision-table" id="precisionTable">
+      <thead>
+        <tr>
+          <th>Produit</th>
+          <th class="text-center">Palier</th>
+          <th class="text-right">Prix Carte</th>
+          <th class="text-right">ROI Direct</th>
+          <th class="text-right">Calories</th>
+          <th class="text-right">Protéines</th>
+          <th class="text-right">Ratio Santé</th>
+          <th class="text-right">Score Global</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody">
+        <!-- Rendered via JS -->
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Luxury Detail Modal Dialog -->
+  <div class="modal-backdrop" id="detailModal">
+    <div class="modal-dialog">
+      <button class="modal-close-btn" id="modalClose" aria-label="Fermer la boîte de dialogue">&times;</button>
+      <div id="modalDynamicBody" class="modal-body">
+        <!-- Injected on demand via JS -->
+      </div>
     </div>
   </div>
 </section>
 
+<!-- Client Script for Filtering, Sorting, Table View & Modal -->
 <script>
-  // Client-side filtering & sorting
+  import type { RewardItem } from '../types';
+
   const searchInput = document.getElementById('searchInput') as HTMLInputElement;
-  const tierButtons = document.querySelectorAll('#tierFilters .pill');
-  const typeButtons = document.querySelectorAll('#typeFilters .pill');
+  const clearSearchBtn = document.getElementById('clearSearch') as HTMLButtonElement;
+  const resultsCount = document.getElementById('resultsCount') as HTMLElement;
+  const tierPills = document.querySelectorAll('#tierFilters .filter-pill');
+  const typePills = document.querySelectorAll('#typeFilters .filter-pill');
   const sortSelect = document.getElementById('sortSelect') as HTMLSelectElement;
   const productGrid = document.getElementById('productGrid') as HTMLElement;
-  const cards = Array.from(document.querySelectorAll('.product-card')) as HTMLElement[];
+  const tableWrap = document.getElementById('tableContainer') || document.getElementById('productTableWrap') as HTMLElement;
+  const tableBody = document.getElementById('tableBody') as HTMLElement;
+
+  const btnViewGrid = document.getElementById('btnViewGrid') as HTMLButtonElement;
+  const btnViewTable = document.getElementById('btnViewTable') as HTMLButtonElement;
 
   const modal = document.getElementById('detailModal') as HTMLElement;
   const modalClose = document.getElementById('modalClose') as HTMLElement;
-  const modalBody = document.getElementById('modalBody') as HTMLElement;
+  const modalBody = document.getElementById('modalDynamicBody') as HTMLElement;
+
+  const cards = Array.from(document.querySelectorAll('.product-card')) as HTMLElement[];
+  const rewards = (window as any).__REWARDS_DATA__ as RewardItem[];
+  const rewardsMap = new Map<string, RewardItem>();
+  rewards.forEach(r => rewardsMap.set(r.id, r));
 
   let currentTier = 'all';
   let currentType = 'all';
-  let searchQuery = '';
+  let currentSearch = '';
   let currentSort = 'composite';
+  let isTableView = false;
 
   function filterAndSort() {
-    let visibleCards = cards.filter(card => {
-      const name = card.dataset.name || '';
-      const tier = card.dataset.tier || '';
-      const type = card.dataset.type || '';
+    let visibleCount = 0;
+    const filteredCards: HTMLElement[] = [];
 
-      const matchesSearch = searchQuery === '' || name.includes(searchQuery);
-      const matchesTier = currentTier === 'all' || tier === currentTier;
-      const matchesType = currentType === 'all' || type === currentType;
+    cards.forEach(card => {
+      const name = card.getAttribute('data-name') || '';
+      const tier = card.getAttribute('data-tier') || '';
+      const type = card.getAttribute('data-type') || '';
 
-      const isVisible = matchesSearch && matchesTier && matchesType;
-      card.style.display = isVisible ? 'flex' : 'none';
-      return isVisible;
+      const matchSearch = currentSearch === '' || name.includes(currentSearch);
+      const matchTier = currentTier === 'all' || tier === currentTier;
+      const matchType = currentType === 'all' || type === currentType;
+
+      if (matchSearch && matchTier && matchType) {
+        card.style.display = 'flex';
+        filteredCards.push(card);
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
     });
 
-    // Sort
-    visibleCards.sort((a, b) => {
-      let valA = 0;
-      let valB = 0;
+    // Update Counter
+    if (resultsCount) {
+      resultsCount.innerHTML = `
+        <span class="badge-num">${visibleCount}</span>
+        <span class="badge-txt">produits affichés</span>
+      `;
+    }
 
+    // Sort visible cards
+    filteredCards.sort((a, b) => {
       if (currentSort === 'composite') {
-        valA = parseFloat(a.dataset.scoreComposite || '0');
-        valB = parseFloat(b.dataset.scoreComposite || '0');
-        return valB - valA;
-      } else if (currentSort === 'financial') {
-        valA = parseFloat(a.dataset.scoreFinancial || '0');
-        valB = parseFloat(b.dataset.scoreFinancial || '0');
-        return valB - valA;
-      } else if (currentSort === 'protein') {
-        valA = parseFloat(a.dataset.scoreProtein || '0');
-        valB = parseFloat(b.dataset.scoreProtein || '0');
-        return valB - valA;
-      } else if (currentSort === 'energy') {
-        valA = parseFloat(a.dataset.scoreEnergy || '0');
-        valB = parseFloat(b.dataset.scoreEnergy || '0');
-        return valB - valA;
-      } else if (currentSort === 'health') {
-        valA = parseFloat(a.dataset.scoreHealth || '0');
-        valB = parseFloat(b.dataset.scoreHealth || '0');
-        return valB - valA;
-      } else if (currentSort === 'price') {
-        valA = parseFloat(a.dataset.price || '0');
-        valB = parseFloat(b.dataset.price || '0');
-        return valB - valA;
-      } else if (currentSort === 'points') {
-        valA = parseFloat(a.dataset.points || '0');
-        valB = parseFloat(b.dataset.points || '0');
-        return valA - valB;
+        return parseFloat(b.dataset.scoreComposite || '0') - parseFloat(a.dataset.scoreComposite || '0');
+      }
+      if (currentSort === 'financial') {
+        return parseFloat(b.dataset.scoreFinancial || '0') - parseFloat(a.dataset.scoreFinancial || '0');
+      }
+      if (currentSort === 'protein') {
+        return parseFloat(b.dataset.scoreProtein || '0') - parseFloat(a.dataset.scoreProtein || '0');
+      }
+      if (currentSort === 'energy') {
+        return parseFloat(b.dataset.scoreEnergy || '0') - parseFloat(a.dataset.scoreEnergy || '0');
+      }
+      if (currentSort === 'health') {
+        return parseFloat(b.dataset.scoreHealth || '0') - parseFloat(a.dataset.scoreHealth || '0');
+      }
+      if (currentSort === 'price') {
+        return parseFloat(b.dataset.price || '0') - parseFloat(a.dataset.price || '0');
+      }
+      if (currentSort === 'points') {
+        return parseInt(a.dataset.points || '0', 10) - parseInt(b.dataset.points || '0', 10);
       }
       return 0;
     });
 
-    visibleCards.forEach(c => productGrid.appendChild(c));
+    filteredCards.forEach(card => productGrid.appendChild(card));
+
+    if (isTableView) {
+      renderTable(filteredCards);
+    }
   }
 
-  searchInput?.addEventListener('input', (e) => {
-    searchQuery = (e.target as HTMLInputElement).value.toLowerCase().trim();
-    filterAndSort();
-  });
-
-  tierButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      tierButtons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentTier = (btn as HTMLElement).dataset.tier || 'all';
-      filterAndSort();
-    });
-  });
-
-  typeButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      typeButtons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentType = (btn as HTMLElement).dataset.type || 'all';
-      filterAndSort();
-    });
-  });
-
-  sortSelect?.addEventListener('change', (e) => {
-    currentSort = (e.target as HTMLSelectElement).value;
-    filterAndSort();
-  });
-
-  // Modal handler
-  cards.forEach(card => {
-    card.addEventListener('click', () => {
-      const name = card.querySelector('.card-name')?.textContent || '';
-      const category = card.querySelector('.card-category')?.textContent || '';
-      const img = card.querySelector('.product-img')?.getAttribute('src') || '';
-      const tier = card.dataset.tier;
-      const price = card.dataset.price;
-      const type = card.dataset.type;
-      const score = card.dataset.scoreComposite;
-      const kcal = card.querySelector('.kcal-tag')?.textContent || '';
-      const prot = card.querySelector('.prot-tag')?.textContent || '';
-      const bad = card.querySelector('.bad-tag')?.textContent || '';
-
-      modalBody.innerHTML = `
-        <div class="modal-product-layout">
-          <div class="modal-img-col">
-            ${img ? `<img src="${img}" alt="${name}" class="modal-img" />` : `<div class="img-placeholder">🍔</div>`}
-            <div class="modal-badges">
-              <span class="badge-tier">${tier} Points</span>
-              <span class="badge-type">${type === 'MENU' ? 'Menu Complet' : 'Produit Seul'}</span>
+  function renderTable(visibleCards: HTMLElement[]) {
+    tableBody.innerHTML = visibleCards.map(c => {
+      const id = c.getAttribute('data-id') || '';
+      const r = rewardsMap.get(id);
+      if (!r) return '';
+      const price = r.type === 'MENU' ? r.price_menu : r.price_alone;
+      return `
+        <tr class="table-row-item" data-id="${r.id}">
+          <td>
+            <div class="t-prod-cell">
+              <img src="${r.image_url}" alt="${r.name}" class="t-thumb" />
+              <div>
+                <strong class="t-name">${r.name}</strong>
+                <span class="t-sub">${r.tier_category}</span>
+              </div>
             </div>
+          </td>
+          <td class="text-center"><span class="t-badge">${r.tier} pts</span></td>
+          <td class="text-right font-mono">${price.toFixed(2)}&nbsp;€</td>
+          <td class="text-right font-mono text-gold">${(r.euro_per_crown_alone * 100).toFixed(1)} ct/pt</td>
+          <td class="text-right font-mono">${r.kcal} kcal</td>
+          <td class="text-right font-mono text-emerald">${r.protein_g}g</td>
+          <td class="text-right font-mono">Ratio ${r.health_ratio}</td>
+          <td class="text-right font-mono font-bold">${r.score_composite}/100</td>
+        </tr>
+      `;
+    }).join('');
+
+    // Attach click listeners to table rows
+    tableBody.querySelectorAll('.table-row-item').forEach(row => {
+      row.addEventListener('click', () => {
+        const id = row.getAttribute('data-id');
+        if (id) openDetailModal(id);
+      });
+    });
+  }
+
+  function openDetailModal(id: string) {
+    const r = rewardsMap.get(id);
+    if (!r) return;
+
+    const price = r.type === 'MENU' ? r.price_menu : r.price_alone;
+    const userCrowns = (window as any).__DEFAULT_CROWNS__ || 494;
+    const canAffordQty = Math.floor(userCrowns / r.tier);
+    const leftoverCrowns = userCrowns - (canAffordQty * r.tier);
+
+    // Student warning analysis
+    const isStudentLoss = r.tier === 135 || r.tier === 120;
+    const isStudentWinner = r.tier === 240;
+
+    modalBody.innerHTML = `
+      <div class="modal-grid">
+        <!-- Left Product Showcase -->
+        <div class="modal-showcase">
+          <div class="modal-img-wrap">
+            <img src="${r.image_url}" alt="${r.name}" class="modal-img" />
           </div>
-          <div class="modal-info-col">
-            <span class="modal-cat">${category}</span>
-            <h2 class="modal-title">${name}</h2>
+          <div class="modal-tier-tag">${r.tier} COURONNES • ${r.tier_category}</div>
+          <h2 class="modal-name">${r.name}</h2>
+          <div class="modal-price-display">
+            <span class="m-price-val">${price.toFixed(2)} €</span>
+            <span class="m-roi-pill">${(r.euro_per_crown_alone * 100).toFixed(1)} centimes / point</span>
+          </div>
 
-            <div class="modal-price-box">
-              <div class="m-price-item">
-                <span>Prix Carte :</span>
-                <strong>${parseFloat(price || '0').toFixed(2)} €</strong>
-              </div>
-              <div class="m-price-item">
-                <span>ROI Direct :</span>
-                <strong class="roi-text">${((parseFloat(price || '0') / parseFloat(tier || '1')) * 100).toFixed(2)} ct / point</strong>
-              </div>
-              <div class="m-price-item">
-                <span>Score Global :</span>
-                <strong class="score-text">${score} / 100</strong>
-              </div>
-            </div>
-
-            <div class="modal-macros-box">
-              <h4>Valeurs Nutritionnelles :</h4>
-              <div class="macro-grid">
-                <div class="macro-card">
-                  <span class="m-label">Énergie</span>
-                  <span class="m-val">${kcal}</span>
-                </div>
-                <div class="macro-card">
-                  <span class="m-label">Protéines</span>
-                  <span class="m-val">${prot}</span>
-                </div>
-                <div class="macro-card">
-                  <span class="m-label">Mauvais Nutriments</span>
-                  <span class="m-val">${bad}</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="modal-advice">
-              <h4>💡 Conseil d'optimisation :</h4>
-              <p>
-                ${parseInt(tier || '0') >= 200 
-                  ? "Excellente utilisation des points ! Les menus premium et King Size absorbent le coût élevé des accompagnements et boissons." 
-                  : parseInt(tier || '0') === 40 
-                  ? "Idéal pour maximiser vos fins de repas ou accompagner un menu étudiant à 2€." 
-                  : "Bonne option si vous cherchez spécifiquement ce burger, mais vérifiez si vous pouvez l'avoir à 2€ avec l'offre étudiante !"
-                }
-              </p>
+          <!-- Affordability Box -->
+          <div class="modal-afford-card">
+            <div class="afford-title">👑 Votre Solde de ${userCrowns} Couronnes :</div>
+            <div class="afford-desc">
+              Vous pouvez commander <strong>${canAffordQty} portion(s)</strong> de ce produit avec vos points.<br />
+              Il vous restera alors <strong>${leftoverCrowns} points</strong>.
             </div>
           </div>
         </div>
-      `;
-      modal.classList.add('open');
+
+        <!-- Right Detailed Analysis -->
+        <div class="modal-analysis">
+          <!-- Student Offer Alert -->
+          <div class="student-verdict-box ${isStudentWinner ? 'sv-win' : isStudentLoss ? 'sv-loss' : 'sv-neutral'}">
+            <div class="sv-header">
+              <span class="sv-icon">${isStudentWinner ? '👑' : isStudentLoss ? '⚠️' : '💡'}</span>
+              <strong>Analyse Impact Offre Étudiante BK :</strong>
+            </div>
+            <p class="sv-text">
+              ${
+                isStudentLoss 
+                  ? `Ce burger est éligible au tarif étudiant de <strong>2,00&nbsp;€</strong> avec un menu. En utilisant 135 couronnes, vous n'économisez que <strong>${(price - 2.0).toFixed(2)}&nbsp;€ réels</strong> (rendement dégradé de 31%). Privilégiez l'achat en caisse.`
+                  : isStudentWinner
+                  ? `Les Menus King Size Master ne sont <strong>pas éligibles</strong> à la réduction étudiante à 2€. Utiliser 240 couronnes ici extrait la pleine valeur marchande de <strong>14,85&nbsp;€</strong> !`
+                  : `Ce produit conserve son taux de rendement standard de ${(r.euro_per_crown_alone * 100).toFixed(1)} ct/pt sans distorsion promotionnelle.`
+              }
+            </p>
+          </div>
+
+          <!-- Nutritional Breakdown -->
+          <div class="modal-nutri-block">
+            <h4 class="m-block-title">Profil Nutritionnel Officiel</h4>
+            <div class="macro-grid-4">
+              <div class="macro-cell">
+                <span class="mc-lbl">Calories</span>
+                <span class="mc-val">${r.kcal} kcal</span>
+              </div>
+              <div class="macro-cell">
+                <span class="mc-lbl">Protéines</span>
+                <span class="mc-val text-emerald">${r.protein_g} g</span>
+              </div>
+              <div class="macro-cell">
+                <span class="mc-lbl">Glucides</span>
+                <span class="mc-val">${r.carbs_g} g</span>
+              </div>
+              <div class="macro-cell">
+                <span class="mc-lbl">Dont Sucres</span>
+                <span class="mc-val">${r.sugars_g} g</span>
+              </div>
+              <div class="macro-cell">
+                <span class="mc-lbl">Lipides</span>
+                <span class="mc-val">${r.fat_g} g</span>
+              </div>
+              <div class="macro-cell">
+                <span class="mc-lbl">Dont Saturés</span>
+                <span class="mc-val text-flame">${r.saturated_fats_g} g</span>
+              </div>
+              <div class="macro-cell">
+                <span class="mc-lbl">Sel</span>
+                <span class="mc-val text-flame">${r.salt_g} g</span>
+              </div>
+              <div class="macro-cell">
+                <span class="mc-lbl">Ratio Santé</span>
+                <span class="mc-val text-gold">${r.health_ratio}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Multi-Criteria Radar Scores -->
+          <div class="modal-scores-block">
+            <h4 class="m-block-title">Scores Comparatifs Normalisés (/100)</h4>
+            
+            <div class="gauge-row">
+              <div class="gauge-head"><span>💰 ROI Financier Pure</span><span>${r.score_financial}/100</span></div>
+              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_financial}%; background: var(--gold-gradient)"></div></div>
+            </div>
+
+            <div class="gauge-row">
+              <div class="gauge-head"><span>💪 Force & Protéines</span><span>${r.score_protein}/100</span></div>
+              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_protein}%; background: var(--emerald-gradient)"></div></div>
+            </div>
+
+            <div class="gauge-row">
+              <div class="gauge-head"><span>🔥 Densité Calorique</span><span>${r.score_energy}/100</span></div>
+              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_energy}%; background: var(--flame-gradient)"></div></div>
+            </div>
+
+            <div class="gauge-row">
+              <div class="gauge-head"><span>🥗 Pureté & Santé</span><span>${r.score_health}/100</span></div>
+              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_health}%; background: #60a5fa"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  // Click card to open modal
+  cards.forEach(card => {
+    card.addEventListener('click', () => {
+      const id = card.getAttribute('data-id');
+      if (id) openDetailModal(id);
     });
   });
 
-  modalClose?.addEventListener('click', () => modal.classList.remove('open'));
-  modal?.addEventListener('click', (e) => {
-    if (e.target === modal) modal.classList.remove('open');
+  modalClose.addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
   });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
+  });
+
+  // Search input
+  searchInput.addEventListener('input', () => {
+    currentSearch = searchInput.value.trim().toLowerCase();
+    clearSearchBtn.style.display = currentSearch ? 'block' : 'none';
+    filterAndSort();
+  });
+
+  clearSearchBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    currentSearch = '';
+    clearSearchBtn.style.display = 'none';
+    filterAndSort();
+  });
+
+  // Tier pills
+  tierPills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      tierPills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      currentTier = pill.getAttribute('data-tier') || 'all';
+      filterAndSort();
+    });
+  });
+
+  // Type pills
+  typePills.forEach(pill => {
+    pill.addEventListener('click', () => {
+      typePills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+      currentType = pill.getAttribute('data-type') || 'all';
+      filterAndSort();
+    });
+  });
+
+  // Sort
+  sortSelect.addEventListener('change', () => {
+    currentSort = sortSelect.value;
+    filterAndSort();
+  });
+
+  // View switch
+  btnViewGrid.addEventListener('click', () => {
+    isTableView = false;
+    btnViewGrid.classList.add('active');
+    btnViewTable.classList.remove('active');
+    productGrid.style.display = 'grid';
+    tableWrap.style.display = 'none';
+  });
+
+  btnViewTable.addEventListener('click', () => {
+    isTableView = true;
+    btnViewTable.classList.add('active');
+    btnViewGrid.classList.remove('active');
+    productGrid.style.display = 'none';
+    tableWrap.style.display = 'block';
+    filterAndSort();
+  });
+
+  // Initial Filter
+  filterAndSort();
 </script>
 
 <style>
   .explorer-section {
-    margin: 3rem 0;
+    margin: 4.5rem 0 3rem;
   }
 
   .explorer-header {
-    margin-bottom: 1.5rem;
+    text-align: center;
+    max-width: 750px;
+    margin: 0 auto 2.5rem;
+  }
+
+  .section-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--gold-400);
+    margin-bottom: 0.5rem;
   }
 
   .explorer-title {
-    font-size: 1.5rem;
-    font-weight: 800;
-    color: var(--text-primary);
+    font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+    color: var(--cream-100);
+    margin-bottom: 0.6rem;
   }
 
   .explorer-subtitle {
     font-size: 0.95rem;
-    color: var(--text-secondary);
+    color: var(--cream-400);
+    line-height: 1.6;
   }
 
-  .toolbar {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    padding: 1.25rem;
-    margin-bottom: 2rem;
+  /* Control Center */
+  .control-center {
+    background: linear-gradient(180deg, rgba(24, 19, 15, 0.95) 0%, rgba(13, 10, 8, 0.98) 100%);
+    border: 1px solid var(--border-gold);
+    border-radius: var(--radius-lg);
+    padding: 1.75rem 1.5rem;
+    margin-bottom: 2.5rem;
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 1.5rem;
   }
 
-  .search-box {
+  .search-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .search-input-wrap {
+    flex: 1;
+    min-width: 280px;
     position: relative;
-    width: 100%;
+    display: flex;
+    align-items: center;
   }
 
   .search-icon {
     position: absolute;
-    left: 1rem;
-    top: 50%;
-    transform: translateY(-50%);
+    left: 1.1rem;
     font-size: 1.1rem;
+    pointer-events: none;
+    opacity: 0.7;
   }
 
-  .search-box input {
+  .search-input-wrap input {
     width: 100%;
-    padding: 0.85rem 1rem 0.85rem 2.75rem;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    border-radius: 10px;
-    color: var(--text-primary);
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-full);
+    padding: 0.85rem 2.8rem 0.85rem 3rem;
     font-size: 0.95rem;
+    color: var(--cream-100);
     outline: none;
-    transition: border-color 0.2s;
+    transition: all 0.25s ease;
   }
 
-  .search-box input:focus {
-    border-color: var(--bk-gold);
+  .search-input-wrap input:focus {
+    border-color: var(--gold-400);
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
+    background: rgba(0, 0, 0, 0.6);
   }
 
-  .controls-row {
+  .clear-btn {
+    position: absolute;
+    right: 1.1rem;
+    color: var(--text-muted);
+    font-size: 1rem;
+    display: none;
+    transition: color 0.2s;
+  }
+
+  .clear-btn:hover {
+    color: var(--cream-100);
+  }
+
+  .results-badge {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
     align-items: center;
-    gap: 1rem;
+    gap: 0.5rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-full);
+    padding: 0.6rem 1.1rem;
+    font-size: 0.82rem;
+  }
+
+  .badge-num {
+    font-family: var(--font-mono);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--gold-400);
+  }
+
+  .badge-txt {
+    color: var(--cream-400);
+  }
+
+  /* Filters Bar */
+  .filters-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 1.25rem;
+  }
+
+  .filter-group {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
   }
 
   .pill-group {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .filter-pill {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.35rem 0.8rem;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+    color: var(--cream-300);
+    transition: all 0.2s ease;
+  }
+
+  .filter-pill:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .filter-pill.active {
+    background: var(--gold-gradient);
+    color: #000;
+    font-weight: 700;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+    border-color: var(--gold-400);
+  }
+
+  .sort-and-view {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-left: auto;
+  }
+
+  .sort-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: var(--cream-300);
+  }
+
+  .custom-select {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border-gold);
+    border-radius: 10px;
+    padding: 0.45rem 0.85rem;
+    color: var(--gold-300);
+    font-size: 0.82rem;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .view-switch {
+    display: flex;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  .view-btn {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.35rem 0.75rem;
+    border-radius: 6px;
+    color: var(--cream-400);
+    transition: all 0.2s ease;
+  }
+
+  .view-btn.active {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--cream-100);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+  }
+
+  /* Product Grid */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .product-card {
+    background: linear-gradient(175deg, rgba(22, 17, 14, 0.9) 0%, rgba(12, 10, 8, 0.98) 100%);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .product-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(245, 158, 11, 0.5);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  /* Card Visual */
+  .card-visual-wrap {
+    position: relative;
+    height: 180px;
+    background: radial-gradient(circle at 50% 60%, rgba(35, 25, 18, 0.8), rgba(10, 8, 7, 0.98));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .product-halo {
+    position: absolute;
+    width: 140px;
+    height: 140px;
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.18), transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    transition: transform 0.3s ease;
+  }
+
+  .product-card:hover .product-halo {
+    transform: scale(1.3);
+  }
+
+  .product-img {
+    position: relative;
+    max-width: 82%;
+    max-height: 82%;
+    object-fit: contain;
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6));
+  }
+
+  .product-card:hover .product-img {
+    transform: scale(1.08) translateY(-4px);
+  }
+
+  .card-img-placeholder {
+    font-size: 3.5rem;
+  }
+
+  .floating-badges {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    display: flex;
+    gap: 0.4rem;
+  }
+
+  .badge-crown {
+    background: var(--gold-gradient);
+    color: #000;
+    font-size: 0.75rem;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    padding: 0.25rem 0.55rem;
+    border-radius: var(--radius-full);
+    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
+  }
+
+  .badge-menu-tag {
+    background: rgba(225, 29, 72, 0.85);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 0.25rem 0.55rem;
+    border-radius: var(--radius-full);
+  }
+
+  /* Card Content */
+  .card-content {
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    flex-grow: 1;
+  }
+
+  .card-category-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .card-category {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cream-400);
+  }
+
+  .card-roi-pill {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--gold-400);
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    padding: 0.15rem 0.5rem;
+    border-radius: 6px;
+  }
+
+  .card-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--cream-100);
+    line-height: 1.25;
+    min-height: 2.5rem;
+  }
+
+  .card-pricing-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.5rem 0.75rem;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 8px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .pricing-col {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .p-label {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  .p-amount {
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--emerald-400);
+  }
+
+  .p-amount-ks {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--cream-300);
+  }
+
+  .card-macros {
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
   }
 
-  .pill {
-    background: var(--bg-secondary);
-    color: var(--text-secondary);
-    border: 1px solid var(--border-color);
-    padding: 0.45rem 0.85rem;
-    border-radius: 9999px;
-    font-size: 0.82rem;
-    font-weight: 600;
-    transition: all 0.2s;
-  }
-
-  .pill:hover {
-    color: var(--text-primary);
-    border-color: var(--text-muted);
-  }
-
-  .pill.active {
-    background: var(--bk-gold);
-    color: #000;
-    border-color: var(--bk-gold);
-  }
-
-  .sort-box {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
-
-  .sort-box select {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-    border: 1px solid var(--border-color);
-    padding: 0.5rem 0.85rem;
-    border-radius: 8px;
-    font-size: 0.85rem;
-    outline: none;
-    cursor: pointer;
-  }
-
-  .product-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 1.5rem;
-  }
-
-  .product-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 14px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    cursor: pointer;
-    transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
-  }
-
-  .product-card:hover {
-    transform: translateY(-4px);
-    border-color: var(--bk-gold);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  }
-
-  .card-image-wrap {
-    height: 170px;
-    background: #181513;
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  .product-img {
-    max-width: 85%;
-    max-height: 85%;
-    object-fit: contain;
-    transition: transform 0.3s;
-  }
-
-  .product-card:hover .product-img {
-    transform: scale(1.05);
-  }
-
-  .badge-tier {
-    position: absolute;
-    top: 0.75rem;
-    left: 0.75rem;
-    background: var(--bk-gold);
-    color: #000;
-    font-weight: 800;
-    font-size: 0.75rem;
-    padding: 0.25rem 0.6rem;
-    border-radius: 9999px;
-  }
-
-  .badge-menu {
-    position: absolute;
-    top: 0.75rem;
-    right: 0.75rem;
-    background: var(--bk-flame);
-    color: #fff;
-    font-weight: 700;
+  .macro-badge {
+    font-family: var(--font-mono);
     font-size: 0.72rem;
-    padding: 0.25rem 0.55rem;
+    font-weight: 600;
+    padding: 0.2rem 0.5rem;
     border-radius: 6px;
-    text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
   }
 
-  .card-body {
-    padding: 1.15rem;
+  .macro-kcal {
+    color: var(--flame-400);
+    border-color: rgba(225, 29, 72, 0.2);
+  }
+
+  .macro-prot {
+    color: var(--emerald-400);
+    border-color: rgba(16, 185, 129, 0.2);
+  }
+
+  .macro-bad {
+    color: var(--cream-400);
+  }
+
+  /* Score Bar */
+  .card-score-box {
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
-    flex-grow: 1;
+    gap: 0.35rem;
+    margin-top: auto;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--border-subtle);
   }
 
-  .card-category {
-    font-size: 0.75rem;
-    color: var(--bk-orange);
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .card-name {
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--text-primary);
-    line-height: 1.3;
-  }
-
-  .price-row {
+  .score-line {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: rgba(0, 0, 0, 0.25);
-    padding: 0.6rem 0.8rem;
-    border-radius: 8px;
   }
 
-  .price-label {
-    display: block;
+  .score-title {
     font-size: 0.72rem;
     color: var(--text-muted);
   }
 
-  .price-value {
-    font-size: 1.05rem;
-    font-weight: 800;
-    color: var(--text-primary);
+  .score-number {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--cream-100);
   }
 
-  .roi-highlight {
-    font-size: 1rem;
-    font-weight: 800;
-    color: var(--accent-green);
+  .score-number small {
+    font-size: 0.65rem;
+    color: var(--text-muted);
   }
 
-  .text-right {
+  .score-track {
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .score-progress {
+    height: 100%;
+    background: var(--gold-gradient);
+    border-radius: 2px;
+  }
+
+  .card-footer-action {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--gold-400);
+    padding-top: 0.3rem;
+  }
+
+  .inspect-arrow {
+    transition: transform 0.2s;
+  }
+
+  .product-card:hover .inspect-arrow {
+    transform: translateX(4px);
+  }
+
+  /* Precision Table View */
+  .table-container {
+    background: linear-gradient(180deg, rgba(20, 16, 13, 0.95) 0%, rgba(10, 8, 7, 0.98) 100%);
+    border: 1px solid var(--border-gold);
+    border-radius: var(--radius-lg);
+    overflow-x: auto;
+    box-shadow: var(--shadow-card);
+  }
+
+  .precision-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 0.85rem;
+  }
+
+  .precision-table th {
+    padding: 1rem 1.25rem;
+    background: rgba(0, 0, 0, 0.5);
+    border-bottom: 1px solid var(--border-gold);
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--gold-400);
+    white-space: nowrap;
+  }
+
+  .precision-table td {
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--cream-200);
+    vertical-align: middle;
+  }
+
+  :global(.precision-table tr.table-row-item) {
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  :global(.precision-table tr.table-row-item:hover) {
+    background: rgba(245, 158, 11, 0.08);
+  }
+
+  :global(.t-prod-cell) {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  :global(.t-thumb) {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    background: rgba(0, 0, 0, 0.3);
+    border-radius: 6px;
+    padding: 2px;
+  }
+
+  :global(.t-name) {
+    display: block;
+    color: var(--cream-100);
+    font-size: 0.88rem;
+  }
+
+  :global(.t-sub) {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  :global(.t-badge) {
+    background: var(--gold-gradient);
+    color: #000;
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    padding: 0.2rem 0.5rem;
+    border-radius: 999px;
+  }
+
+  :global(.font-mono) {
+    font-family: var(--font-mono);
+  }
+  :global(.font-bold) {
+    font-weight: 700;
+  }
+  :global(.text-gold) {
+    color: var(--gold-400);
+    font-weight: 700;
+  }
+  :global(.text-emerald) {
+    color: var(--emerald-400);
+    font-weight: 600;
+  }
+  :global(.text-flame) {
+    color: var(--flame-400);
+  }
+  :global(.text-center) {
+    text-align: center;
+  }
+  :global(.text-right) {
     text-align: right;
   }
 
-  .macros-pills {
+  /* Modal Dialog */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    z-index: 1000;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
   }
 
-  .macro-tag {
-    font-size: 0.75rem;
-    padding: 0.2rem 0.5rem;
-    border-radius: 6px;
-    font-weight: 600;
+  .modal-backdrop.active {
+    opacity: 1;
+    pointer-events: auto;
   }
 
-  .kcal-tag {
-    background: rgba(245, 166, 35, 0.15);
-    color: #f5a623;
+  .modal-dialog {
+    background: linear-gradient(165deg, #18130f 0%, #0c0a08 100%);
+    border: 1px solid var(--border-gold);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    max-width: 880px;
+    max-height: 90vh;
+    overflow-y: auto;
+    position: relative;
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9), 0 0 40px rgba(245, 158, 11, 0.15);
+    padding: 2.25rem;
+    transform: scale(0.95);
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  .prot-tag {
-    background: rgba(16, 185, 129, 0.15);
-    color: #10b981;
+  .modal-backdrop.active .modal-dialog {
+    transform: scale(1);
   }
 
-  .bad-tag {
-    background: rgba(239, 68, 68, 0.12);
-    color: #f87171;
-  }
-
-  .score-container {
-    margin-top: auto;
-    padding-top: 0.5rem;
-  }
-
-  .score-header {
+  .modal-close-btn {
+    position: absolute;
+    top: 1.25rem;
+    right: 1.25rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-subtle);
+    color: var(--cream-200);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    font-size: 1.4rem;
     display: flex;
-    justify-content: space-between;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    cursor: pointer;
+  }
+
+  .modal-close-btn:hover {
+    background: rgba(225, 29, 72, 0.2);
+    color: var(--flame-400);
+    border-color: var(--flame-500);
+  }
+
+  /* Modal Interior Layout (Injected via JS) */
+  :global(.modal-grid) {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 2rem;
+  }
+
+  :global(.modal-showcase) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  :global(.modal-img-wrap) {
+    width: 100%;
+    height: 220px;
+    background: radial-gradient(circle at 50% 50%, rgba(38, 28, 20, 0.8), rgba(12, 10, 8, 0.95));
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+  }
+
+  :global(.modal-img) {
+    max-width: 85%;
+    max-height: 85%;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7));
+  }
+
+  :global(.modal-tier-tag) {
     font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--gold-400);
+    margin-bottom: 0.4rem;
+  }
+
+  :global(.modal-name) {
+    font-size: 1.5rem;
+    color: var(--cream-100);
+    line-height: 1.2;
+    margin-bottom: 0.75rem;
+  }
+
+  :global(.modal-price-display) {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  :global(.m-price-val) {
+    font-family: var(--font-mono);
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--emerald-400);
+  }
+
+  :global(.m-roi-pill) {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--gold-400);
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--radius-full);
+  }
+
+  :global(.modal-afford-card) {
+    width: 100%;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border-gold);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    text-align: left;
+  }
+
+  :global(.afford-title) {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--gold-300);
     margin-bottom: 0.35rem;
   }
 
-  .score-label {
-    color: var(--text-secondary);
+  :global(.afford-desc) {
+    font-size: 0.85rem;
+    color: var(--cream-300);
+    line-height: 1.5;
   }
 
-  .score-value {
-    font-weight: 800;
-    color: var(--bk-gold);
+  :global(.afford-desc strong) {
+    color: var(--cream-100);
   }
 
-  .score-bar {
+  /* Right Column */
+  :global(.modal-analysis) {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+  }
+
+  :global(.student-verdict-box) {
+    border-radius: var(--radius-md);
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  :global(.sv-win) {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(16, 185, 129, 0.08));
+    border: 1px solid var(--gold-400);
+  }
+
+  :global(.sv-loss) {
+    background: linear-gradient(135deg, rgba(225, 29, 72, 0.12), rgba(30, 15, 15, 0.9));
+    border: 1px solid var(--flame-500);
+  }
+
+  :global(.sv-neutral) {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+  }
+
+  :global(.sv-header) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--cream-100);
+  }
+
+  :global(.sv-text) {
+    font-size: 0.82rem;
+    color: var(--cream-300);
+    line-height: 1.5;
+  }
+
+  :global(.m-block-title) {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cream-400);
+    margin-bottom: 0.75rem;
+  }
+
+  :global(.macro-grid-4) {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.6rem;
+  }
+
+  :global(.macro-cell) {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 0.6rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  :global(.mc-lbl) {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  :global(.mc-val) {
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--cream-100);
+    margin-top: 0.15rem;
+  }
+
+  :global(.gauge-row) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 0.65rem;
+  }
+
+  :global(.gauge-head) {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: var(--cream-300);
+    font-weight: 600;
+  }
+
+  :global(.gauge-bar) {
+    width: 100%;
     height: 6px;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.08);
     border-radius: 3px;
     overflow: hidden;
   }
 
-  .score-fill {
+  :global(.gauge-fill) {
     height: 100%;
-    background: linear-gradient(90deg, #d62300, #ffc72c);
     border-radius: 3px;
   }
 
-  /* Modal Styles */
-  .modal-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(5px);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    z-index: 1000;
-    padding: 1rem;
+  @media (max-width: 800px) {
+    :global(.modal-grid) {
+      grid-template-columns: 1fr;
+    }
+    :global(.macro-grid-4) {
+      grid-template-columns: repeat(2, 1fr);
+    }
   }
 
-  .modal-overlay.open {
-    display: flex;
-  }
-
-  .modal-content {
-    background: var(--bg-card);
-    border: 1px solid var(--border-color);
-    border-radius: 16px;
-    max-width: 650px;
-    width: 100%;
-    position: relative;
-    max-height: 90vh;
-    overflow-y: auto;
-    padding: 2rem;
-  }
-
-  .modal-close {
-    position: absolute;
-    top: 1rem;
-    right: 1rem;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    color: var(--text-primary);
-    font-size: 1.5rem;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  :global(.modal-product-layout) {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  :global(.modal-img-col) {
-    background: var(--bg-secondary);
-    border-radius: 12px;
-    padding: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-  }
-
-  :global(.modal-img) {
-    max-height: 180px;
-    object-fit: contain;
-  }
-
-  :global(.modal-badges) {
-    display: flex;
-    gap: 0.5rem;
-    margin-top: 1rem;
-  }
-
-  :global(.badge-type) {
-    background: var(--border-color);
-    color: var(--text-primary);
-    font-size: 0.75rem;
-    font-weight: 700;
-    padding: 0.25rem 0.6rem;
-    border-radius: 9999px;
-  }
-
-  :global(.modal-cat) {
-    font-size: 0.8rem;
-    color: var(--bk-orange);
-    font-weight: 700;
-    text-transform: uppercase;
-  }
-
-  :global(.modal-title) {
-    font-size: 1.4rem;
-    font-weight: 800;
-    margin: 0.25rem 0 1rem;
-  }
-
-  :global(.modal-price-box) {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.75rem;
-    background: rgba(0, 0, 0, 0.3);
-    padding: 1rem;
-    border-radius: 10px;
-    margin-bottom: 1.25rem;
-  }
-
-  :global(.m-price-item) {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    font-size: 0.82rem;
-    color: var(--text-secondary);
-  }
-
-  :global(.m-price-item strong) {
-    font-size: 1.1rem;
-    color: var(--text-primary);
-  }
-
-  :global(.roi-text) {
-    color: var(--accent-green) !important;
-  }
-
-  :global(.score-text) {
-    color: var(--bk-gold) !important;
-  }
-
-  :global(.macro-grid) {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0.75rem;
-    margin-top: 0.5rem;
-  }
-
-  :global(.macro-card) {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-color);
-    padding: 0.75rem;
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  :global(.m-label) {
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
-
-  :global(.m-val) {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: var(--text-primary);
-  }
-
-  :global(.modal-advice) {
-    margin-top: 1.25rem;
-    background: rgba(255, 199, 44, 0.08);
-    border: 1px solid rgba(255, 199, 44, 0.25);
-    padding: 1rem;
-    border-radius: 10px;
-    font-size: 0.88rem;
-    line-height: 1.45;
-  }
-
-  :global(.modal-advice h4) {
-    color: var(--bk-gold);
-    margin-bottom: 0.35rem;
+  @media (max-width: 640px) {
+    .control-center {
+      padding: 1.25rem 1rem;
+    }
+    .filters-bar {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .sort-and-view {
+      margin-left: 0;
+      width: 100%;
+      justify-content: space-between;
+    }
   }
 </style>

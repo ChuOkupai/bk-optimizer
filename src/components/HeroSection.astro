@@ -1,0 +1,920 @@
+---
+import type { RewardItem } from '../types';
+
+interface Props {
+  rewards: RewardItem[];
+  defaultCrowns?: number;
+}
+
+const { rewards, defaultCrowns = 494 } = Astro.props;
+---
+
+<section class="hero-section" id="hero">
+  <!-- Background Radiant Light Effects -->
+  <div class="hero-aura aura-gold"></div>
+  <div class="hero-aura aura-flame"></div>
+
+  <div class="hero-container">
+    <!-- Top Eyebrow -->
+    <div class="hero-eyebrow animate-pulse-glow">
+      <span class="eyebrow-icon">✦</span>
+      <span class="eyebrow-text">PROGRAMME KINGDOM • INGÉNIERIE FINANCIÈRE & NUTRITIONNELLE</span>
+      <span class="eyebrow-icon">✦</span>
+    </div>
+
+    <!-- Editorial Title -->
+    <h1 class="hero-title">
+      L’Art de l’Arbitrage <br />
+      <span class="gold-shimmer-text">Fast-Food Royal</span>
+    </h1>
+
+    <!-- Subtitle Manifesto -->
+    <p class="hero-subtitle">
+      Chaque couronne Burger King est un actif financier. Pourquoi gaspiller vos points à l'aveugle quand certaines récompenses rapportent 
+      <strong>près de 10 centimes par point</strong> tandis que d'autres s'effondrent à <strong>3 centimes</strong> ? 
+      Voici le guide définitif pour surperformer le programme.
+    </p>
+
+    <!-- Key Metrics Monuments -->
+    <div class="monuments-grid">
+      <div class="monument-card">
+        <div class="monument-glow"></div>
+        <div class="monument-icon">💎</div>
+        <div class="monument-content">
+          <span class="monument-val">9,88 ct</span>
+          <span class="monument-lbl">ROI Unitaire Record</span>
+          <span class="monument-sub">Chili Cheese (4) • 40 pts</span>
+        </div>
+      </div>
+
+      <div class="monument-card">
+        <div class="monument-glow"></div>
+        <div class="monument-icon">👑</div>
+        <div class="monument-content">
+          <span class="monument-val">14,85 €</span>
+          <span class="monument-lbl">Valeur Max Unitaire</span>
+          <span class="monument-sub">Menu KS Master • 240 pts</span>
+        </div>
+      </div>
+
+      <div class="monument-card">
+        <div class="monument-glow"></div>
+        <div class="monument-icon">💪</div>
+        <div class="monument-content">
+          <span class="monument-val">0,400 g</span>
+          <span class="monument-lbl">Protéines / Couronne</span>
+          <span class="monument-sub">Cheeseburger • 40 pts</span>
+        </div>
+      </div>
+
+      <div class="monument-card">
+        <div class="monument-glow"></div>
+        <div class="monument-icon">🎓</div>
+        <div class="monument-content">
+          <span class="monument-val">+31%</span>
+          <span class="monument-lbl">Surcote Étudiante</span>
+          <span class="monument-sub">Arbitrage burger à 2 €</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Crown Simulator Widget -->
+    <div class="simulator-panel" id="simulateur">
+      <div class="sim-header">
+        <div class="sim-title-group">
+          <span class="sim-badge">Outil Stratégique</span>
+          <h2 class="sim-title">Simulateur d'Allocation Optimale</h2>
+          <p class="sim-desc">Entrez votre capital en couronnes pour calculer instantanément votre panier de valeur maximale.</p>
+        </div>
+
+        <div class="sim-presets">
+          <span class="presets-label">Préréglages :</span>
+          <button class="preset-btn" data-pts="40">40 pts</button>
+          <button class="preset-btn" data-pts="135">135 pts</button>
+          <button class="preset-btn" data-pts="240">240 pts</button>
+          <button class="preset-btn active" data-pts={defaultCrowns}>Solde ({defaultCrowns} pts)</button>
+          <button class="preset-btn" data-pts="600">600 pts</button>
+        </div>
+      </div>
+
+      <div class="sim-body">
+        <div class="sim-controls">
+          <!-- Input Range & Number -->
+          <div class="control-block">
+            <div class="control-header">
+              <label for="crownInput">Solde à optimiser</label>
+              <div class="crown-display-wrap">
+                <input type="number" id="crownInput" min="0" max="2000" step="5" value={defaultCrowns} class="crown-number-input" />
+                <span class="crown-unit">couronnes</span>
+              </div>
+            </div>
+            <input type="range" id="crownSlider" min="0" max="1000" step="5" value={defaultCrowns} class="crown-slider" />
+          </div>
+
+          <!-- Strategy Selector -->
+          <div class="strategy-selector">
+            <label class="strategy-label">Objectif d'arbitrage :</label>
+            <div class="strategy-pills" id="strategyPills">
+              <button class="strategy-pill active" data-strat="financial">
+                <span class="strat-icon">💰</span>
+                <span class="strat-text">Valeur € Maximale</span>
+              </button>
+              <button class="strategy-pill" data-strat="protein">
+                <span class="strat-icon">💪</span>
+                <span class="strat-text">Protéines & Muscle</span>
+              </button>
+              <button class="strategy-pill" data-strat="feasting">
+                <span class="strat-icon">🍔</span>
+                <span class="strat-text">Grands Menus KS</span>
+              </button>
+              <button class="strategy-pill" data-strat="student">
+                <span class="strat-icon">🎓</span>
+                <span class="strat-text">Combo Étudiant</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Basket Calculation Output -->
+        <div class="basket-result-card" id="basketResult">
+          <div class="basket-stats-row">
+            <div class="b-stat">
+              <span class="b-stat-lbl">Valeur Économisée</span>
+              <span class="b-stat-val val-gold" id="basketEuro">-- €</span>
+            </div>
+            <div class="b-stat">
+              <span class="b-stat-lbl">Protéines Totales</span>
+              <span class="b-stat-val val-emerald" id="basketProt">-- g</span>
+            </div>
+            <div class="b-stat">
+              <span class="b-stat-lbl">Énergie</span>
+              <span class="b-stat-val val-flame" id="basketKcal">-- kcal</span>
+            </div>
+            <div class="b-stat">
+              <span class="b-stat-lbl">Solde Résiduel</span>
+              <span class="b-stat-val" id="basketLeftover">-- pts</span>
+            </div>
+          </div>
+
+          <div class="basket-items-title">Composition du Panier Recommandé :</div>
+          <div class="basket-items-list" id="basketItemsList">
+            <!-- Dynamic items rendered via JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Pass JSON Data to client script for live computation -->
+<script define:vars={{ rewardsData: rewards, defaultUserCrowns: defaultCrowns }}>
+  window.__REWARDS_DATA__ = rewardsData;
+  window.__DEFAULT_CROWNS__ = defaultUserCrowns;
+</script>
+
+<script>
+  interface RewardItemSimple {
+    id: string;
+    name: string;
+    tier: number;
+    type: 'PRODUCT' | 'MENU';
+    price_alone: number;
+    price_menu: number;
+    protein_g: number;
+    kcal: number;
+    euro_per_crown_alone: number;
+    image_url: string;
+  }
+
+  const rewards = (window as any).__REWARDS_DATA__ as RewardItemSimple[];
+  const crownInput = document.getElementById('crownInput') as HTMLInputElement;
+  const crownSlider = document.getElementById('crownSlider') as HTMLInputElement;
+  const presetButtons = document.querySelectorAll('.preset-btn');
+  const strategyButtons = document.querySelectorAll('.strategy-pill');
+
+  const basketEuro = document.getElementById('basketEuro') as HTMLElement;
+  const basketProt = document.getElementById('basketProt') as HTMLElement;
+  const basketKcal = document.getElementById('basketKcal') as HTMLElement;
+  const basketLeftover = document.getElementById('basketLeftover') as HTMLElement;
+  const basketItemsList = document.getElementById('basketItemsList') as HTMLElement;
+  const headerCrownsCount = document.getElementById('headerCrownsCount');
+
+  let currentCrowns = (window as any).__DEFAULT_CROWNS__ || 494;
+  let currentStrategy = 'financial';
+
+  function computeBasket(points: number, strategy: string) {
+    if (points <= 0) {
+      return { items: [], totalEuro: 0, totalProt: 0, totalKcal: 0, leftover: points };
+    }
+
+    let remaining = points;
+    const basket: { [id: string]: { item: RewardItemSimple; qty: number } } = {};
+
+    // Sort rewards based on strategy efficiency
+    let candidates = [...rewards];
+
+    if (strategy === 'financial') {
+      // Prioritize top financial ROI (Tier 40 snacks like Chili Cheese 4, or Tier 240 KS Master)
+      candidates.sort((a, b) => b.euro_per_crown_alone - a.euro_per_crown_alone);
+    } else if (strategy === 'protein') {
+      // Prioritize protein per crown
+      candidates.sort((a, b) => (b.protein_g / b.tier) - (a.protein_g / a.tier));
+    } else if (strategy === 'feasting') {
+      // Prioritize highest tier menus first (240 -> 200 -> 150 -> 135)
+      candidates.sort((a, b) => {
+        if (b.tier !== a.tier) return b.tier - a.tier;
+        return b.price_alone - a.price_alone;
+      });
+    } else if (strategy === 'student') {
+      // Student strategy: Pick 240 pts Menus first (since not eligible to 2€ promo),
+      // then pick 40/80 pts snacks. Explicitly avoid 135 pts burger alone!
+      candidates = candidates.filter(r => r.tier !== 135 && r.tier !== 120);
+      candidates.sort((a, b) => {
+        if (a.tier === 240 && b.tier !== 240) return -1;
+        if (b.tier === 240 && a.tier !== 240) return 1;
+        return b.euro_per_crown_alone - a.euro_per_crown_alone;
+      });
+    }
+
+    // Greedy allocation with sensible variety cap (max 4 of same snack)
+    let iterations = 0;
+    while (remaining >= 40 && iterations < 50) {
+      iterations++;
+      let picked = false;
+      for (const cand of candidates) {
+        if (cand.tier <= remaining) {
+          const currentQty = basket[cand.id]?.qty || 0;
+          if (currentQty >= 4 && cand.tier < 150) continue; // avoid too many identical small snacks
+          if (!basket[cand.id]) {
+            basket[cand.id] = { item: cand, qty: 1 };
+          } else {
+            basket[cand.id].qty += 1;
+          }
+          remaining -= cand.tier;
+          picked = true;
+          break;
+        }
+      }
+      if (!picked) break;
+    }
+
+    const items = Object.values(basket);
+    let totalEuro = 0;
+    let totalProt = 0;
+    let totalKcal = 0;
+
+    for (const b of items) {
+      const price = b.item.type === 'MENU' ? b.item.price_menu : b.item.price_alone;
+      totalEuro += price * b.qty;
+      totalProt += b.item.protein_g * b.qty;
+      totalKcal += b.item.kcal * b.qty;
+    }
+
+    return { items, totalEuro, totalProt, totalKcal, leftover: remaining };
+  }
+
+  function renderBasket() {
+    const res = computeBasket(currentCrowns, currentStrategy);
+
+    basketEuro.textContent = `${res.totalEuro.toFixed(2)} €`;
+    basketProt.textContent = `${res.totalProt.toFixed(1)} g`;
+    basketKcal.textContent = `${Math.round(res.totalKcal)} kcal`;
+    basketLeftover.textContent = `${res.leftover} pts`;
+
+    if (headerCrownsCount) {
+      headerCrownsCount.textContent = `${currentCrowns} pts`;
+    }
+
+    if (res.items.length === 0) {
+      basketItemsList.innerHTML = `
+        <div class="empty-basket-msg">
+          <span>Solde insuffisant pour une récompense (minimum 40 points requis).</span>
+        </div>
+      `;
+      return;
+    }
+
+    basketItemsList.innerHTML = res.items.map(b => {
+      const price = (b.item.type === 'MENU' ? b.item.price_menu : b.item.price_alone).toFixed(2);
+      return `
+        <div class="basket-item-row">
+          <div class="bi-img-wrap">
+            <img src="${b.item.image_url}" alt="${b.item.name}" class="bi-thumb" />
+            <span class="bi-qty">×${b.qty}</span>
+          </div>
+          <div class="bi-info">
+            <div class="bi-name">${b.item.name}</div>
+            <div class="bi-meta">
+              <span class="bi-tier">${b.item.tier * b.qty} couronnes</span>
+              <span class="bi-bullet">•</span>
+              <span class="bi-price">${(parseFloat(price) * b.qty).toFixed(2)} € au total</span>
+              <span class="bi-bullet">•</span>
+              <span class="bi-macro">${(b.item.protein_g * b.qty).toFixed(0)}g prot</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function updateCrowns(val: number) {
+    currentCrowns = Math.max(0, val);
+    crownInput.value = currentCrowns.toString();
+    crownSlider.value = Math.min(1000, currentCrowns).toString();
+
+    presetButtons.forEach(btn => {
+      const pts = parseInt(btn.getAttribute('data-pts') || '0', 10);
+      btn.classList.toggle('active', pts === currentCrowns);
+    });
+
+    renderBasket();
+  }
+
+  // Event Listeners
+  crownInput.addEventListener('input', () => {
+    updateCrowns(parseInt(crownInput.value || '0', 10));
+  });
+
+  crownSlider.addEventListener('input', () => {
+    updateCrowns(parseInt(crownSlider.value || '0', 10));
+  });
+
+  presetButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pts = parseInt(btn.getAttribute('data-pts') || '0', 10);
+      updateCrowns(pts);
+    });
+  });
+
+  strategyButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      strategyButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentStrategy = btn.getAttribute('data-strat') || 'financial';
+      renderBasket();
+    });
+  });
+
+  // Initial render
+  renderBasket();
+</script>
+
+<style>
+  .hero-section {
+    position: relative;
+    padding: 4rem 1rem 3rem;
+    overflow: hidden;
+  }
+
+  /* Ambient Radiant Lights */
+  .hero-aura {
+    position: absolute;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    filter: blur(140px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+  }
+
+  .aura-gold {
+    top: -100px;
+    left: 20%;
+    background: radial-gradient(circle, rgba(245, 158, 11, 0.2), transparent 70%);
+  }
+
+  .aura-flame {
+    top: 150px;
+    right: 15%;
+    background: radial-gradient(circle, rgba(214, 35, 0, 0.15), transparent 70%);
+  }
+
+  .hero-container {
+    max-width: 1300px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  /* Eyebrow */
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.45rem 1.25rem;
+    border-radius: var(--radius-full);
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: var(--gold-300);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+  }
+
+  .eyebrow-icon {
+    font-size: 0.7rem;
+    color: var(--gold-400);
+  }
+
+  /* Title */
+  .hero-title {
+    font-size: clamp(2.2rem, 5.5vw, 4.2rem);
+    line-height: 1.12;
+    letter-spacing: 0.02em;
+    margin-bottom: 1.25rem;
+    max-width: 980px;
+  }
+
+  /* Subtitle */
+  .hero-subtitle {
+    font-size: clamp(1rem, 1.8vw, 1.15rem);
+    color: var(--cream-300);
+    max-width: 820px;
+    line-height: 1.7;
+    margin-bottom: 3rem;
+    font-weight: 400;
+  }
+
+  .hero-subtitle strong {
+    color: var(--gold-300);
+    font-weight: 600;
+  }
+
+  /* Monuments Grid */
+  .monuments-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.25rem;
+    width: 100%;
+    margin-bottom: 3.5rem;
+  }
+
+  .monument-card {
+    position: relative;
+    background: linear-gradient(160deg, rgba(28, 22, 18, 0.8) 0%, rgba(14, 11, 9, 0.95) 100%);
+    border: 1px solid var(--border-gold);
+    border-radius: var(--radius-md);
+    padding: 1.5rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1.15rem;
+    text-align: left;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    overflow: hidden;
+  }
+
+  .monument-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold-400);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .monument-glow {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 0% 0%, rgba(245, 158, 11, 0.12), transparent 60%);
+    pointer-events: none;
+  }
+
+  .monument-icon {
+    font-size: 2rem;
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.1);
+    border: 1px solid rgba(245, 158, 11, 0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .monument-content {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .monument-val {
+    font-family: var(--font-serif);
+    font-size: 1.85rem;
+    font-weight: 800;
+    line-height: 1.1;
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .monument-lbl {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--cream-100);
+    margin-top: 0.15rem;
+  }
+
+  .monument-sub {
+    font-size: 0.72rem;
+    color: var(--cream-400);
+    margin-top: 0.1rem;
+  }
+
+  /* Simulator Panel */
+  .simulator-panel {
+    width: 100%;
+    background: linear-gradient(180deg, rgba(24, 19, 15, 0.95) 0%, rgba(13, 10, 8, 0.98) 100%);
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    border-radius: var(--radius-lg);
+    padding: 2.25rem;
+    box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    text-align: left;
+    position: relative;
+  }
+
+  .sim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 1.5rem;
+  }
+
+  .sim-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--gold-400);
+    margin-bottom: 0.4rem;
+  }
+
+  .sim-title {
+    font-size: 1.6rem;
+    color: var(--cream-100);
+    margin-bottom: 0.35rem;
+  }
+
+  .sim-desc {
+    font-size: 0.9rem;
+    color: var(--cream-400);
+    max-width: 600px;
+  }
+
+  .sim-presets {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .presets-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-right: 0.25rem;
+  }
+
+  .preset-btn {
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 0.4rem 0.85rem;
+    border-radius: var(--radius-full);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-subtle);
+    color: var(--cream-300);
+    transition: all 0.2s ease;
+  }
+
+  .preset-btn:hover, .preset-btn.active {
+    background: var(--gold-500);
+    color: #000;
+    border-color: var(--gold-400);
+    box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+  }
+
+  /* Body & Controls */
+  .sim-body {
+    display: grid;
+    grid-template-columns: 1fr 1.35fr;
+    gap: 2rem;
+  }
+
+  .sim-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  .control-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .control-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .control-header label {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--cream-200);
+  }
+
+  .crown-display-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+
+  .crown-number-input {
+    width: 95px;
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border-gold);
+    border-radius: 8px;
+    padding: 0.35rem 0.6rem;
+    color: var(--gold-300);
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .crown-number-input:focus {
+    outline: none;
+    border-color: var(--gold-400);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.3);
+  }
+
+  .crown-unit {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .crown-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.1);
+    outline: none;
+  }
+
+  .crown-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--gold-gradient);
+    border: 2px solid #000;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.6);
+  }
+
+  /* Strategy selector */
+  .strategy-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--cream-200);
+    margin-bottom: 0.6rem;
+  }
+
+  .strategy-pills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+
+  .strategy-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+    color: var(--cream-300);
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: left;
+    transition: all 0.2s ease;
+  }
+
+  .strategy-pill:hover {
+    border-color: rgba(245, 158, 11, 0.4);
+    background: rgba(245, 158, 11, 0.05);
+  }
+
+  .strategy-pill.active {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.1));
+    border-color: var(--gold-400);
+    color: var(--gold-300);
+    box-shadow: 0 0 15px rgba(245, 158, 11, 0.2);
+  }
+
+  .strat-icon {
+    font-size: 1.15rem;
+  }
+
+  /* Basket Result Card */
+  .basket-result-card {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .basket-stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--border-subtle);
+    padding-bottom: 1.25rem;
+  }
+
+  .b-stat {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .b-stat-lbl {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .b-stat-val {
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--cream-100);
+    margin-top: 0.2rem;
+  }
+
+  .val-gold {
+    color: var(--gold-400);
+  }
+
+  .val-emerald {
+    color: var(--emerald-400);
+  }
+
+  .val-flame {
+    color: var(--flame-400);
+  }
+
+  .basket-items-title {
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cream-300);
+  }
+
+  :global(.basket-items-list) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-height: 280px;
+    overflow-y: auto;
+    padding-right: 0.4rem;
+  }
+
+  :global(.basket-item-row) {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 0.6rem 0.85rem;
+    transition: background 0.2s;
+  }
+
+  :global(.basket-item-row:hover) {
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  :global(.bi-img-wrap) {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.4);
+    border-radius: 8px;
+    padding: 2px;
+  }
+
+  :global(.bi-thumb) {
+    width: 100%;
+    height: 100%;
+    max-width: 40px;
+    max-height: 40px;
+    object-fit: contain;
+  }
+
+  :global(.bi-qty) {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    background: var(--gold-500);
+    color: #000;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 0.1rem 0.35rem;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+  }
+
+  :global(.bi-info) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  :global(.bi-name) {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--cream-100);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :global(.bi-meta) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    color: var(--cream-400);
+  }
+
+  :global(.bi-tier) {
+    color: var(--gold-400);
+    font-weight: 600;
+  }
+
+  :global(.bi-price) {
+    color: var(--emerald-400);
+    font-weight: 600;
+  }
+
+  :global(.bi-macro) {
+    color: var(--cream-200);
+  }
+
+  :global(.bi-bullet) {
+    color: var(--text-muted);
+  }
+
+  :global(.empty-basket-msg) {
+    padding: 1.5rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 900px) {
+    .sim-body {
+      grid-template-columns: 1fr;
+    }
+    .basket-stats-row {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .strategy-pills {
+      grid-template-columns: 1fr;
+    }
+    .hero-title {
+      font-size: 2.1rem;
+    }
+    .simulator-panel {
+      padding: 1.25rem;
+    }
+  }
+</style>
