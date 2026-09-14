@@ -74,8 +74,12 @@ const { rewards } = Astro.props;
             <option value="composite">⚖️ Score Global Équilibré</option>
             <option value="financial">💰 ROI Financier (€ / pt)</option>
             <option value="protein">💪 Protéines / point</option>
+            <option value="fiber">🌾 Fibres Végétales / pt</option>
+            <option value="health">🥗 Index Multi-Nutriments</option>
+            <option value="least_sat">🛡️ Moins de Gras Saturé / pt</option>
+            <option value="least_salt">🧂 Moins de Sel / pt</option>
+            <option value="least_sugar">🍃 Moins de Sucres / pt</option>
             <option value="energy">🔥 Calories / point</option>
-            <option value="health">🥗 Équilibre Santé (Ratio)</option>
             <option value="price">🏷️ Valeur en Carte (€)</option>
             <option value="points">👑 Coût en Couronnes</option>
           </select>
@@ -101,8 +105,13 @@ const { rewards } = Astro.props;
         data-score-composite={r.score_composite}
         data-score-financial={r.score_financial}
         data-score-protein={r.score_protein}
+        data-score-fiber={r.score_fiber}
         data-score-energy={r.score_energy}
         data-score-health={r.score_health}
+        data-sat-per-crown={r.saturates_per_crown}
+        data-salt-per-crown={r.salt_per_crown}
+        data-sugars-per-crown={r.sugars_per_crown}
+        data-fiber-per-crown={r.fiber_per_crown}
         data-price={r.type === 'MENU' ? r.price_menu : r.price_alone}
         data-points={r.tier}
       >
@@ -117,6 +126,7 @@ const { rewards } = Astro.props;
           
           <div class="floating-badges">
             <span class="badge-crown">{r.tier} 👑</span>
+            <span class={`badge-grade grade-${r.nutri_grade.toLowerCase()}`}>Grade {r.nutri_grade}</span>
             {r.type === 'MENU' && <span class="badge-menu-tag">MENU</span>}
           </div>
         </div>
@@ -143,11 +153,14 @@ const { rewards } = Astro.props;
             )}
           </div>
 
-          <!-- Macro Pills -->
+          <!-- Decoupled Macro & Nutrient Badges -->
           <div class="card-macros">
             <span class="macro-badge macro-kcal">{r.kcal} kcal</span>
             <span class="macro-badge macro-prot">{r.protein_g}g prot</span>
-            <span class="macro-badge macro-bad">{(r.saturated_fats_g + r.sugars_g + r.salt_g).toFixed(1)}g sat/suc/sel</span>
+            <span class={`macro-badge macro-fiber ${r.good_fiber ? 'macro-highlight' : ''}`}>🌾 {r.fiber_g}g fib</span>
+            <span class={`macro-badge macro-sat ${r.high_sat ? 'macro-alert' : ''}`}>🛡️ {r.saturated_fats_g}g sat</span>
+            <span class={`macro-badge macro-sugar ${r.high_sugar ? 'macro-alert' : ''}`}>🍬 {r.sugars_g}g suc</span>
+            <span class={`macro-badge macro-salt ${r.high_salt ? 'macro-alert' : ''}`}>🧂 {r.salt_g}g sel</span>
           </div>
 
           <!-- Score Bar -->
@@ -162,7 +175,7 @@ const { rewards } = Astro.props;
           </div>
 
           <div class="card-footer-action">
-            <span class="inspect-txt">Inspecter les macros & arbitrage</span>
+            <span class="inspect-txt">Inspecter les nutriments & arbitrage</span>
             <span class="inspect-arrow">→</span>
           </div>
         </div>
@@ -181,8 +194,12 @@ const { rewards } = Astro.props;
           <th class="text-right">ROI Direct</th>
           <th class="text-right">Calories</th>
           <th class="text-right">Protéines</th>
-          <th class="text-right">Ratio Santé</th>
-          <th class="text-right">Score Global</th>
+          <th class="text-right">Gras Sat.</th>
+          <th class="text-right">Sucres</th>
+          <th class="text-right">Sel</th>
+          <th class="text-right">Fibres</th>
+          <th class="text-center">Grade</th>
+          <th class="text-right">Score</th>
         </tr>
       </thead>
       <tbody id="tableBody">
@@ -275,11 +292,23 @@ const { rewards } = Astro.props;
       if (currentSort === 'protein') {
         return parseFloat(b.dataset.scoreProtein || '0') - parseFloat(a.dataset.scoreProtein || '0');
       }
-      if (currentSort === 'energy') {
-        return parseFloat(b.dataset.scoreEnergy || '0') - parseFloat(a.dataset.scoreEnergy || '0');
+      if (currentSort === 'fiber') {
+        return parseFloat(b.dataset.scoreFiber || '0') - parseFloat(a.dataset.scoreFiber || '0');
       }
       if (currentSort === 'health') {
         return parseFloat(b.dataset.scoreHealth || '0') - parseFloat(a.dataset.scoreHealth || '0');
+      }
+      if (currentSort === 'least_sat') {
+        return parseFloat(a.dataset.satPerCrown || '0') - parseFloat(b.dataset.satPerCrown || '0');
+      }
+      if (currentSort === 'least_salt') {
+        return parseFloat(a.dataset.saltPerCrown || '0') - parseFloat(b.dataset.saltPerCrown || '0');
+      }
+      if (currentSort === 'least_sugar') {
+        return parseFloat(a.dataset.sugarsPerCrown || '0') - parseFloat(b.dataset.sugarsPerCrown || '0');
+      }
+      if (currentSort === 'energy') {
+        return parseFloat(b.dataset.scoreEnergy || '0') - parseFloat(a.dataset.scoreEnergy || '0');
       }
       if (currentSort === 'price') {
         return parseFloat(b.dataset.price || '0') - parseFloat(a.dataset.price || '0');
@@ -318,9 +347,13 @@ const { rewards } = Astro.props;
           <td class="text-right font-mono">${price.toFixed(2)}&nbsp;€</td>
           <td class="text-right font-mono text-gold">${(r.euro_per_crown_alone * 100).toFixed(1)} ct/pt</td>
           <td class="text-right font-mono">${r.kcal} kcal</td>
-          <td class="text-right font-mono text-emerald">${r.protein_g}g</td>
-          <td class="text-right font-mono">Ratio ${r.health_ratio}</td>
-          <td class="text-right font-mono font-bold">${r.score_composite}/100</td>
+          <td class="text-right font-mono text-emerald font-bold">${r.protein_g}g</td>
+          <td class="text-right font-mono ${r.high_sat ? 'text-flame font-bold' : ''}">${r.saturated_fats_g}g</td>
+          <td class="text-right font-mono ${r.high_sugar ? 'text-flame font-bold' : ''}">${r.sugars_g}g</td>
+          <td class="text-right font-mono ${r.high_salt ? 'text-flame font-bold' : ''}">${r.salt_g}g</td>
+          <td class="text-right font-mono ${r.good_fiber ? 'text-emerald font-bold' : ''}">${r.fiber_g}g</td>
+          <td class="text-center"><span class="grade-pill grade-${r.nutri_grade.toLowerCase()}">${r.nutri_grade}</span></td>
+          <td class="text-right font-mono font-bold text-gold">${r.score_composite}/100</td>
         </tr>
       `;
     }).join('');
@@ -390,9 +423,55 @@ const { rewards } = Astro.props;
             </p>
           </div>
 
-          <!-- Nutritional Breakdown -->
+          <!-- Decoupled Vigilance & Nutrient Cards -->
+          <div class="modal-vigilance-block">
+            <h4 class="m-block-title">Analyse Découplée des Nutriments Clés</h4>
+            <div class="vigilance-grid">
+              <div class="vigilance-card ${r.high_sat ? 'vc-alert' : 'vc-ok'}">
+                <div class="vc-top">
+                  <span class="vc-icon">🛡️</span>
+                  <span class="vc-title">Gras Saturés</span>
+                </div>
+                <div class="vc-val">${r.saturated_fats_g}&nbsp;g</div>
+                <div class="vc-sub">${(r.saturates_per_crown * 100).toFixed(1)} cg/pt</div>
+                <span class="vc-status-pill">${r.high_sat ? '⚠️ Élevé (>12g)' : '✅ Maîtrisé'}</span>
+              </div>
+
+              <div class="vigilance-card ${r.high_salt ? 'vc-alert' : 'vc-ok'}">
+                <div class="vc-top">
+                  <span class="vc-icon">🧂</span>
+                  <span class="vc-title">Sel & Sodium</span>
+                </div>
+                <div class="vc-val">${r.salt_g}&nbsp;g</div>
+                <div class="vc-sub">${(r.salt_per_crown * 1000).toFixed(1)} mg/pt</div>
+                <span class="vc-status-pill">${r.high_salt ? '⚠️ Vigilance (>3g)' : '✅ Modéré'}</span>
+              </div>
+
+              <div class="vigilance-card ${r.high_sugar ? 'vc-alert' : 'vc-ok'}">
+                <div class="vc-top">
+                  <span class="vc-icon">🍬</span>
+                  <span class="vc-title">Sucres Simples</span>
+                </div>
+                <div class="vc-val">${r.sugars_g}&nbsp;g</div>
+                <div class="vc-sub">${(r.sugars_per_crown * 100).toFixed(1)} cg/pt</div>
+                <span class="vc-status-pill">${r.high_sugar ? '⚠️ Élevé (>20g)' : '✅ Faible'}</span>
+              </div>
+
+              <div class="vigilance-card ${r.good_fiber ? 'vc-good' : 'vc-dim'}">
+                <div class="vc-top">
+                  <span class="vc-icon">🌾</span>
+                  <span class="vc-title">Fibres Végétales</span>
+                </div>
+                <div class="vc-val">${r.fiber_g}&nbsp;g</div>
+                <div class="vc-sub">${(r.fiber_per_crown * 100).toFixed(1)} cg/pt</div>
+                <span class="vc-status-pill">${r.good_fiber ? '🌿 Source (≥3.5g)' : '🌱 Standard'}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Complete Nutritional Breakdown -->
           <div class="modal-nutri-block">
-            <h4 class="m-block-title">Profil Nutritionnel Officiel</h4>
+            <h4 class="m-block-title">Profil Nutritionnel Complet</h4>
             <div class="macro-grid-4">
               <div class="macro-cell">
                 <span class="mc-lbl">Calories</span>
@@ -403,28 +482,28 @@ const { rewards } = Astro.props;
                 <span class="mc-val text-emerald">${r.protein_g} g</span>
               </div>
               <div class="macro-cell">
-                <span class="mc-lbl">Glucides</span>
-                <span class="mc-val">${r.carbs_g} g</span>
+                <span class="mc-lbl">Fibres</span>
+                <span class="mc-val text-emerald">${r.fiber_g} g</span>
               </div>
               <div class="macro-cell">
-                <span class="mc-lbl">Dont Sucres</span>
-                <span class="mc-val">${r.sugars_g} g</span>
+                <span class="mc-lbl">Lipides Sain Insaturés</span>
+                <span class="mc-val">${r.unsaturated_fats_g} g</span>
               </div>
               <div class="macro-cell">
-                <span class="mc-lbl">Lipides</span>
+                <span class="mc-lbl">Glucides Complexes</span>
+                <span class="mc-val">${r.complex_carbs_g} g</span>
+              </div>
+              <div class="macro-cell">
+                <span class="mc-lbl">Lipides Totaux</span>
                 <span class="mc-val">${r.fat_g} g</span>
               </div>
               <div class="macro-cell">
-                <span class="mc-lbl">Dont Saturés</span>
-                <span class="mc-val text-flame">${r.saturated_fats_g} g</span>
-              </div>
-              <div class="macro-cell">
-                <span class="mc-lbl">Sel</span>
-                <span class="mc-val text-flame">${r.salt_g} g</span>
-              </div>
-              <div class="macro-cell">
-                <span class="mc-lbl">Ratio Santé</span>
+                <span class="mc-lbl">Index Santé Découplé</span>
                 <span class="mc-val text-gold">${r.health_ratio}</span>
+              </div>
+              <div class="macro-cell">
+                <span class="mc-lbl">Nutri-Grade</span>
+                <span class="mc-val text-emerald font-bold">Grade ${r.nutri_grade}</span>
               </div>
             </div>
           </div>
@@ -444,13 +523,18 @@ const { rewards } = Astro.props;
             </div>
 
             <div class="gauge-row">
-              <div class="gauge-head"><span>🔥 Densité Calorique</span><span>${r.score_energy}/100</span></div>
-              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_energy}%; background: var(--flame-gradient)"></div></div>
+              <div class="gauge-head"><span>🌾 Fibres & Transit</span><span>${r.score_fiber}/100</span></div>
+              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_fiber}%; background: linear-gradient(90deg, #d97706, #f59e0b)"></div></div>
             </div>
 
             <div class="gauge-row">
-              <div class="gauge-head"><span>🥗 Pureté & Santé</span><span>${r.score_health}/100</span></div>
-              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_health}%; background: #60a5fa"></div></div>
+              <div class="gauge-head"><span>🥗 Index Santé Multi-Nutriments</span><span>${r.score_health}/100</span></div>
+              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_health}%; background: linear-gradient(90deg, #0284c7, #38bdf8)"></div></div>
+            </div>
+
+            <div class="gauge-row">
+              <div class="gauge-head"><span>🔥 Densité Énergétique</span><span>${r.score_energy}/100</span></div>
+              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_energy}%; background: var(--flame-gradient)"></div></div>
             </div>
           </div>
         </div>
@@ -871,6 +955,45 @@ const { rewards } = Astro.props;
     border-radius: var(--radius-full);
   }
 
+  .badge-grade {
+    font-size: 0.7rem;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    padding: 0.25rem 0.55rem;
+    border-radius: var(--radius-full);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .grade-a {
+    background: #059669;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(5, 150, 105, 0.4);
+  }
+
+  .grade-b {
+    background: #10b981;
+    color: #000;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+  }
+
+  .grade-c {
+    background: #eab308;
+    color: #000;
+    box-shadow: 0 2px 8px rgba(234, 179, 8, 0.3);
+  }
+
+  .grade-d {
+    background: #f97316;
+    color: #000;
+    box-shadow: 0 2px 8px rgba(249, 115, 22, 0.3);
+  }
+
+  .grade-e {
+    background: #e11d48;
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.4);
+  }
+
   /* Card Content */
   .card-content {
     padding: 1.25rem;
@@ -973,8 +1096,27 @@ const { rewards } = Astro.props;
     border-color: rgba(16, 185, 129, 0.2);
   }
 
-  .macro-bad {
-    color: var(--cream-400);
+  .macro-fiber {
+    color: #f59e0b;
+    border-color: rgba(245, 158, 11, 0.25);
+  }
+
+  .macro-highlight {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--emerald-400);
+    border-color: rgba(16, 185, 129, 0.4);
+    font-weight: 700;
+  }
+
+  .macro-sat, .macro-sugar, .macro-salt {
+    color: var(--cream-300);
+  }
+
+  .macro-alert {
+    background: rgba(225, 29, 72, 0.15);
+    color: var(--flame-400);
+    border-color: rgba(225, 29, 72, 0.35);
+    font-weight: 700;
   }
 
   /* Score Bar */
@@ -1144,6 +1286,35 @@ const { rewards } = Astro.props;
   }
   :global(.text-right) {
     text-align: right;
+  }
+
+  :global(.grade-pill) {
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-family: var(--font-mono);
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    display: inline-block;
+  }
+  :global(.grade-pill.grade-a) {
+    background: #059669;
+    color: #fff;
+  }
+  :global(.grade-pill.grade-b) {
+    background: #10b981;
+    color: #000;
+  }
+  :global(.grade-pill.grade-c) {
+    background: #eab308;
+    color: #000;
+  }
+  :global(.grade-pill.grade-d) {
+    background: #f97316;
+    color: #000;
+  }
+  :global(.grade-pill.grade-e) {
+    background: #e11d48;
+    color: #fff;
   }
 
   /* Modal Dialog */
@@ -1361,6 +1532,87 @@ const { rewards } = Astro.props;
     letter-spacing: 0.06em;
     color: var(--cream-400);
     margin-bottom: 0.75rem;
+  }
+
+  :global(.vigilance-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+  }
+
+  :global(.vigilance-card) {
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    padding: 0.75rem 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  :global(.vigilance-card.vc-alert) {
+    border-color: rgba(225, 29, 72, 0.5);
+    background: linear-gradient(135deg, rgba(225, 29, 72, 0.08), rgba(0, 0, 0, 0.4));
+  }
+
+  :global(.vigilance-card.vc-ok) {
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  :global(.vigilance-card.vc-good) {
+    border-color: rgba(16, 185, 129, 0.5);
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(0, 0, 0, 0.4));
+  }
+
+  :global(.vigilance-card.vc-dim) {
+    opacity: 0.75;
+  }
+
+  :global(.vc-top) {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  :global(.vc-icon) {
+    font-size: 0.9rem;
+  }
+
+  :global(.vc-title) {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--cream-400);
+  }
+
+  :global(.vc-val) {
+    font-family: var(--font-mono);
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--cream-100);
+  }
+
+  :global(.vc-sub) {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
+  :global(.vc-status-pill) {
+    font-size: 0.68rem;
+    font-weight: 700;
+    margin-top: 0.2rem;
+    color: var(--cream-300);
+  }
+
+  :global(.vc-alert .vc-status-pill) {
+    color: var(--flame-400);
+  }
+
+  :global(.vc-good .vc-status-pill) {
+    color: var(--emerald-400);
   }
 
   :global(.macro-grid-4) {

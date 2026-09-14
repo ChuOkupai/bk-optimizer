@@ -62,22 +62,36 @@
 | 9 | **King Fries** | 80 pts | 538 kcal | **6.7 kcal/pt** | 136 kcal/€ |
 | 10 | **Menu Wrap Veggie Chicken Louisiane** | 150 pts | 1007 kcal | **6.7 kcal/pt** | 174 kcal/€ |
 
-## 🥗 Top 10 : Équilibre Santé & Clean
+## 🥗 Top 10 : Équilibre Multi-Nutriments, Fibres & Nutri-Grade
 
-*(Minimisation des acides gras saturés, sucres rapides et sel par rapport aux protéines)*
+*(Analyse scientifique découplée : valorisation des Protéines, Fibres alimentaires et Lipides insaturés sains vs pénalisation indépendante et pondérée des Acides Gras Saturés ×1.5, du Sel ×5.0 et des Sucres Rapides ×0.8)*
 
-| Rang | Produit | Palier | Protéines | Mauvais Nutriments (Sat+Suc+Sel) | Ratio Santé |
-| :--- | :--- | :---: | :---: | :---: | :---: |
-| 1 | **Menu King Size Krispper Tenders® x5** | 240 pts | 45.3 g | 10.5 g | **4.27** |
-| 2 | **King Nuggets® (4)** | 40 pts | 10.0 g | 2.4 g | **4.00** |
-| 3 | **Menu King Nuggets x10** | 200 pts | 25.0 g | 6.2 g | **3.97** |
-| 4 | **Steakhouse** | 135 pts | 37.0 g | 24.3 g | **1.52** |
-| 5 | **Menu King Junior** | 135 pts | 3.8 g | 2.5 g | **1.49** |
-| 6 | **Menu King Junior +** | 150 pts | 3.8 g | 2.5 g | **1.49** |
-| 7 | **Menu Caesar Chicken Bowl** | 200 pts | 25.8 g | 17.6 g | **1.46** |
-| 8 | **Menu Veggie Caesar Chicken Bowl** | 200 pts | 25.8 g | 17.6 g | **1.46** |
-| 9 | **Menu Big Fish** | 150 pts | 23.8 g | 17.4 g | **1.36** |
-| 10 | **Petite Salade** | 80 pts | 4.0 g | 2.9 g | **1.35** |
+$$\text{Index Qualité Multi-Nutriments} = \frac{\text{Protéines} \times 1.2 + \text{Fibres} \times 2.0 + \text{Lipides Insaturés} \times 0.5}{\text{Gras Saturés} \times 1.5 + \text{Sel} \times 5.0 + \text{Sucres} \times 0.8 + 0.1}$$
+
+| Rang | Produit | Palier | Type | Fibres (g) | Gras Sat. (g) | Sel (g) | Sucres (g) | Index Santé | Nutri-Grade |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| 1 | **King Nuggets® (4)** | 40 pts | PRODUCT | 1.0 g | 0.9 g | 0.90 g | 0.6 g | **2.34** | 🟢 **Grade A** |
+| 2 | **Menu King Junior** | 135 pts | MENU | 5.5 g | 1.8 g | 0.65 g | 0.0 g | **2.28** | 🟢 **Grade A** |
+| 3 | **Menu King Junior +** | 150 pts | MENU | 5.5 g | 1.8 g | 0.65 g | 0.0 g | **2.28** | 🟢 **Grade A** |
+| 4 | **Menu King Nuggets x10** | 200 pts | MENU | 2.5 g | 3.0 g | 2.00 g | 1.2 g | **2.08** | 🟢 **Grade A** |
+| 5 | **Menu King Size Krispper Tenders® x5** | 240 pts | MENU | 2.0 g | 5.7 g | 4.30 g | 0.5 g | **1.94** | 🟢 **Grade A** |
+| 6 | **Moyennes frites** | 40 pts | PRODUCT | 3.5 g | 4.1 g | 0.46 g | 0.5 g | **1.63** | 🟢 **Grade B** |
+| 7 | **Menu King Nuggets x7** | 150 pts | MENU | 2.0 g | 1.7 g | 1.50 g | 0.9 g | **1.56** | 🟢 **Grade A** |
+| 8 | **Sauce XXL au choix** | 40 pts | PRODUCT | 0.2 g | 3.6 g | 0.91 g | 4.0 g | **1.50** | 🟢 **Grade B** |
+| 9 | **Petite Salade** | 80 pts | PRODUCT | 2.0 g | 1.8 g | 0.16 g | 0.9 g | **1.45** | 🟢 **Grade B** |
+| 10 | **Onion Rings (6)** | 40 pts | PRODUCT | 2.2 g | 1.3 g | 1.10 g | 2.8 g | **1.35** | 🟡 **Grade C** |
+
+### 🌾 Top 5 : Teneur en Fibres Alimentaires par Couronne
+1. **Moyennes frites** (Palier 40) : **3.5 g de fibres** (0.087 g / pt) — *100% Score Fibres*
+2. **King Fries** (Palier 80) : **4.5 g de fibres** (0.056 g / pt) — *64.4% Score Fibres*
+3. **Onion Rings (6)** (Palier 40) : **2.2 g de fibres** (0.055 g / pt) — *63.2% Score Fibres*
+4. **Hamburger & Cheeseburger** (Palier 40) : **1.8 g de fibres** (0.045 g / pt) — *51.7% Score Fibres*
+5. **Menu King Junior** (Palier 135) : **5.5 g de fibres** totales (pain brioché + pom'potes bio + mini frites)
+
+### ⚠️ Seuils de Vigilance Découplés Fast-Food :
+- **Gras Saturés (> 12g) :** Les gros burgers double viande (ex: *Double CBK* à 23.5g, *Steakhouse* à 21g) dépassent 100% du seuil recommandé quotidien (20g).
+- **Sel (> 3g) :** Le sel est le facteur le plus concentré en restauration rapide (*Smoky Chicken* à 5.8g de sel, *Menu Smoky Chicken* à 6.45g, dépassant les 5g max recommandés par l'OMS sur une seule journée). Son coefficient de pénalité de ×5.0 reflète cette réalité clinique.
+- **Sucres Simples (> 20g) :** Les desserts comme les *King Fusion* (jusqu'à 54g de sucres rapides) subissent une dégradation immédiate de leur note vers le Grade E.
 
 ## 📊 Comparatif Stratégique des 7 Paliers
 

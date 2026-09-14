@@ -9,7 +9,7 @@
     "avg_euro_per_crown": 0.0674,
     "avg_kcal_per_crown": 5.88,
     "avg_protein_per_crown": 0.158,
-    "avg_health_ratio": 0.95,
+    "avg_health_ratio": 1.1,
     "best_financial_item": {
       "name": "Chili Cheese (4)",
       "roi": 100.0,
@@ -37,7 +37,7 @@
     "avg_euro_per_crown": 0.0455,
     "avg_kcal_per_crown": 3.72,
     "avg_protein_per_crown": 0.094,
-    "avg_health_ratio": 0.57,
+    "avg_health_ratio": 0.82,
     "best_financial_item": {
       "name": "Chili Cheese (6)",
       "roi": 69.6,
@@ -65,7 +65,7 @@
     "avg_euro_per_crown": 0.04,
     "avg_kcal_per_crown": 5.23,
     "avg_protein_per_crown": 0.225,
-    "avg_health_ratio": 1.21,
+    "avg_health_ratio": 1.27,
     "best_financial_item": {
       "name": "Smoky Chicken",
       "roi": 50.6,
@@ -93,7 +93,7 @@
     "avg_euro_per_crown": 0.048,
     "avg_kcal_per_crown": 5.3,
     "avg_protein_per_crown": 0.211,
-    "avg_health_ratio": 1.19,
+    "avg_health_ratio": 1.45,
     "best_financial_item": {
       "name": "CBK",
       "roi": 63.0,
@@ -119,9 +119,9 @@
     "avg_price_menu": 7.87,
     "avg_price_menu_ks": 8.82,
     "avg_euro_per_crown": 0.0509,
-    "avg_kcal_per_crown": 4.77,
-    "avg_protein_per_crown": 0.147,
-    "avg_health_ratio": 1.04,
+    "avg_kcal_per_crown": 4.95,
+    "avg_protein_per_crown": 0.157,
+    "avg_health_ratio": 1.71,
     "best_financial_item": {
       "name": "Menu Wrap Veggie Chicken Louisiane",
       "roi": 64.1,
@@ -149,7 +149,7 @@
     "avg_euro_per_crown": 0.0485,
     "avg_kcal_per_crown": 5.12,
     "avg_protein_per_crown": 0.173,
-    "avg_health_ratio": 1.38,
+    "avg_health_ratio": 1.43,
     "best_financial_item": {
       "name": "Menu CBK",
       "roi": 55.2,
@@ -177,7 +177,7 @@
     "avg_euro_per_crown": 0.0584,
     "avg_kcal_per_crown": 4.37,
     "avg_protein_per_crown": 0.15,
-    "avg_health_ratio": 1.44,
+    "avg_health_ratio": 1.42,
     "best_financial_item": {
       "name": "Kit Maillots de foot",
       "roi": 77.4,

@@ -28,13 +28,23 @@ export interface RewardItem {
   kcal_per_euro: number;
   protein_per_crown: number;
   protein_per_euro: number;
-  protein_caloric_density: number;
-  bad_nutrients_g: number;
-  bad_nutrients_per_crown: number;
+  fiber_g: number;
+  unsaturated_fats_g: number;
+  complex_carbs_g: number;
+  saturates_per_crown: number;
+  salt_per_crown: number;
+  sugars_per_crown: number;
+  fiber_per_crown: number;
   health_ratio: number;
+  nutri_grade: 'A' | 'B' | 'C' | 'D' | 'E';
+  high_sat: boolean;
+  high_salt: boolean;
+  high_sugar: boolean;
+  good_fiber: boolean;
   score_financial: number;
   score_protein: number;
   score_energy: number;
+  score_fiber: number;
   score_health: number;
   score_composite: number;
 }

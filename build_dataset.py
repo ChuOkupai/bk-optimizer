@@ -385,6 +385,10 @@ def build_dataset():
                 elif 'caesar chicken bowl' in clean_t:
                     kcal = 450; protein = 32.0; fat = 22.0; saturates = 5.0; carbs = 30.0; sugars = 4.0; salt = 2.1
 
+            # Fallback for menu nuggets x7 if missing in raw catalog
+            if 'menu king nuggets x7' in clean_t or 'kingdom-menu-7-king-nuggets' in route:
+                kcal = 262.0; protein = 16.0; fat = 13.0; saturates = 1.7; carbs = 22.0; sugars = 0.9; salt = 1.5
+
             # If the offer is explicitly a MENU (tier 150, 200, 240),
             # the meal nutrition includes the standard medium or king-size fries and zero-calorie drink (or water)
             menu_kcal = kcal
@@ -395,7 +399,7 @@ def build_dataset():
             menu_sugars = sugars
             menu_salt = salt
 
-            if off_type == 'MENU' and not ('nuggets' in clean_t and 'menu' not in clean_t):
+            if off_type == 'MENU' and not ('nuggets' in clean_t and 'menu' not in clean_t) and 'maillot' not in clean_t:
                 # Add side (moyennes frites 297 kcal or grandes frites 415 kcal for 240 pts)
                 side_kcal = 415 if tier_points == 240 else 297
                 side_prot = 5.3 if tier_points == 240 else 3.8
@@ -429,9 +433,6 @@ def build_dataset():
             euro_per_crown_menu_ks = round(ref_price_menu_ks / tier_points, 4)
 
             # Student Offer Analysis:
-            # Under the student offer, buying a menu lets you add a second burger for 2.00€.
-            # Therefore, if a student buys a menu, the extra burger only costs 2.00€ instead of ref_price_alone.
-            # Crown efficiency vs 2€ student burger:
             student_burger_saving = max(0.0, round(ref_price_alone - 2.00, 2))
             student_saving_per_crown = round(student_burger_saving / tier_points, 4) if tier_points > 0 else 0
 
@@ -446,15 +447,86 @@ def build_dataset():
             protein_per_euro = round(prot_to_use / ref_price_alone, 2) if ref_price_alone > 0 else 0
             protein_caloric_density = round((prot_to_use * 4.0 / cal_to_use) * 100, 1) if cal_to_use > 0 else 0
 
-            # Health / Clean metrics:
-            # Bad nutrients = Saturated Fat + Sugars + Salt
+            # Fiber & Unsaturated Fats & Complex Carbs
+            def compute_dietary_fiber(nl, is_m, t):
+                if 'kit-maillots' in nl or 'maillot' in nl: return 0.0
+                if 'boisson' in nl or 'perrier' in nl or 'coca' in nl or 'sprite' in nl or 'fanta' in nl: return 0.0
+                if 'sauce' in nl: return 0.2
+                if 'sundae' in nl: return 0.3
+                if 'fusion' in nl: return 1.2
+                if 'ice burger' in nl: return 2.5
+                if 'muffin' in nl or 'pâtisserie' in nl: return 2.4
+                if 'petite salade' in nl: return 1.8
+                if 'caesar' in nl or 'bowl' in nl: return 4.0
+                if 'chili cheese (4)' in nl: return 1.2
+                if 'chili cheese' in nl: return 1.8
+                if 'onion rings (6)' in nl: return 2.2
+                if 'onion rings' in nl: return 3.3
+                if 'nuggets (4)' in nl: return 1.0
+                if 'nuggets (7)' in nl: return 1.8
+                if 'nuggets x10' in nl or 'nuggets (10)' in nl: return 2.5
+                if 'nuggets' in nl: return 2.0
+                if 'tenders' in nl: return 2.0
+                if 'king fries' in nl: return 4.5
+                if 'grandes frites' in nl: return 4.8
+                if 'frite' in nl: return 3.5
+                if 'hamburger' in nl or 'cheeseburger' in nl: return 1.8
+                if 'veggie whopper' in nl: return 4.5
+                if 'whopper' in nl: return 3.8
+                if 'veggie steakhouse' in nl: return 4.2
+                if 'steakhouse' in nl: return 3.5
+                if 'cbk' in nl: return 3.6
+                if 'smoky chicken' in nl: return 4.2
+                if 'big fish' in nl or 'king fish' in nl: return 2.4
+                if 'big king xxl' in nl: return 3.8
+                if 'big king' in nl: return 2.6
+                if 'master' in nl: return 4.2
+                if 'wrap' in nl or 'tortilla' in nl: return 3.2
+                if 'kingbox' in nl: return 3.7
+                res = 2.0
+                if is_m and 'nuggets' not in nl:
+                    res += 4.8 if t == 240 else 3.5
+                return round(res, 1)
+
+            fib_to_use = compute_dietary_fiber(clean_t, off_type == 'MENU', tier_points)
+            if 'maillot' in clean_t:
+                fib_to_use = 0.0
+
+            fat_to_use = menu_fat if off_type == 'MENU' else fat
             sat_to_use = menu_saturates if off_type == 'MENU' else saturates
+            carbs_to_use = menu_carbs if off_type == 'MENU' else carbs
             sug_to_use = menu_sugars if off_type == 'MENU' else sugars
             salt_to_use = menu_salt if off_type == 'MENU' else salt
 
-            bad_nutrients = round(sat_to_use + sug_to_use + salt_to_use, 2)
-            bad_nutrients_per_crown = round(bad_nutrients / tier_points, 3) if tier_points > 0 else 0
-            health_ratio = round(prot_to_use / (bad_nutrients + 0.1), 2)
+            unsat_to_use = round(max(0.0, fat_to_use - sat_to_use), 1)
+            complex_carbs_to_use = round(max(0.0, carbs_to_use - sug_to_use), 1)
+
+            # Separate sensitive nutrient rates per crown
+            saturates_per_crown = round(sat_to_use / tier_points, 3) if tier_points > 0 else 0
+            salt_per_crown = round(salt_to_use / tier_points, 3) if tier_points > 0 else 0
+            sugars_per_crown = round(sug_to_use / tier_points, 3) if tier_points > 0 else 0
+            fiber_per_crown = round(fib_to_use / tier_points, 3) if tier_points > 0 else 0
+
+            # Decoupled Nutritional Index (FSA / Nutri-Score inspired balance)
+            # Positives: Protein (x1.2) + Fiber (x2.0) + Unsaturated healthy fats (x0.5)
+            # Negatives penalized separately: Saturated Fat (x1.5), Salt (x5.0), Sugars (x0.8)
+            pos_score = (prot_to_use * 1.2) + (fib_to_use * 2.0) + (unsat_to_use * 0.5)
+            neg_score = 1.0 + (sat_to_use * 1.5) + (salt_to_use * 5.0) + (sug_to_use * 0.8)
+            health_ratio = round(pos_score / neg_score, 2) if ('maillot' not in clean_t and cal_to_use > 0) else 0.0
+
+            # Nutri-Grade based on nutritional quality index
+            if 'maillot' in clean_t or cal_to_use == 0:
+                nutri_grade = "N/A"
+            elif health_ratio >= 2.0:
+                nutri_grade = "A"
+            elif health_ratio >= 1.5:
+                nutri_grade = "B"
+            elif health_ratio >= 1.0:
+                nutri_grade = "C"
+            elif health_ratio >= 0.6:
+                nutri_grade = "D"
+            else:
+                nutri_grade = "E"
 
             item_record = {
                 "id": f"{tier_points}_{route or clean_t[:15]}",
@@ -474,26 +546,38 @@ def build_dataset():
                 # Nutrition
                 "kcal": cal_to_use,
                 "protein_g": prot_to_use,
-                "fat_g": menu_fat if off_type == 'MENU' else fat,
+                "fat_g": fat_to_use,
                 "saturated_fats_g": sat_to_use,
-                "carbs_g": menu_carbs if off_type == 'MENU' else carbs,
+                "carbs_g": carbs_to_use,
                 "sugars_g": sug_to_use,
                 "salt_g": salt_to_use,
+                "fiber_g": fib_to_use,
+                "unsaturated_fats_g": unsat_to_use,
+                "complex_carbs_g": complex_carbs_to_use,
+                # Decoupled Sensitive Nutrients & Rates
+                "saturates_per_crown": saturates_per_crown,
+                "salt_per_crown": salt_per_crown,
+                "sugars_per_crown": sugars_per_crown,
+                "fiber_per_crown": fiber_per_crown,
+                "health_ratio": health_ratio,
+                "nutri_grade": nutri_grade,
+                # Risk Alert Flags
+                "high_sat": sat_to_use >= 12.0,
+                "high_salt": salt_to_use >= 3.0,
+                "high_sugar": sug_to_use >= 20.0,
+                "good_fiber": fib_to_use >= 3.5,
                 # Financial ratios
                 "euro_per_crown_alone": euro_per_crown_alone,
                 "euro_per_crown_menu": euro_per_crown_menu,
                 "euro_per_crown_menu_ks": euro_per_crown_menu_ks,
                 "crowns_per_euro_alone": crowns_per_euro_alone,
                 "crowns_per_euro_menu": crowns_per_euro_menu,
-                # Nutritional ratios
+                # Caloric and protein ratios
                 "kcal_per_crown": kcal_per_crown,
                 "kcal_per_euro": kcal_per_euro,
                 "protein_per_crown": protein_per_crown,
                 "protein_per_euro": protein_per_euro,
-                "protein_caloric_density": protein_caloric_density,
-                "bad_nutrients_g": bad_nutrients,
-                "bad_nutrients_per_crown": bad_nutrients_per_crown,
-                "health_ratio": health_ratio
+                "protein_caloric_density": protein_caloric_density
             }
             processed_rewards.append(item_record)
 
@@ -501,7 +585,8 @@ def build_dataset():
     max_euro_crown = max(r['euro_per_crown_menu' if r['type'] == 'MENU' else 'euro_per_crown_alone'] for r in processed_rewards) or 1
     max_prot_crown = max(r['protein_per_crown'] for r in processed_rewards) or 1
     max_kcal_crown = max(r['kcal_per_crown'] for r in processed_rewards) or 1
-    max_health = max(r['health_ratio'] for r in processed_rewards) or 1
+    max_fiber_crown = max(r['fiber_per_crown'] for r in processed_rewards) or 1
+    max_health_crown = max((r['health_ratio'] / r['tier']) for r in processed_rewards if r['tier'] > 0) or 1
 
     for r in processed_rewards:
         # Financial efficiency score:
@@ -514,16 +599,28 @@ def build_dataset():
         # Calorie score
         score_kcal = min(100.0, round((r['kcal_per_crown'] / max_kcal_crown) * 100, 1))
 
-        # Health score
-        score_health = min(100.0, round((r['health_ratio'] / max_health) * 100, 1))
+        # Fiber score
+        score_fiber = min(100.0, round((r['fiber_per_crown'] / max_fiber_crown) * 100, 1))
+
+        # Health score (Decoupled Multi-Nutrient per crown)
+        health_pt = r['health_ratio'] / r['tier'] if r['tier'] > 0 else 0
+        score_health = min(100.0, round((health_pt / max_health_crown) * 100, 1))
 
         # Balanced Composite Score:
-        # 35% ROI Financier + 25% Protéines + 15% Énergie + 25% Ratio Santé
-        score_composite = round((0.35 * score_fin) + (0.25 * score_prot) + (0.15 * score_kcal) + (0.25 * score_health), 1)
+        # 30% ROI Financier + 25% Protéines + 20% Santé Découplée + 15% Énergie + 10% Fibres
+        score_composite = round(
+            (0.30 * score_fin) + 
+            (0.25 * score_prot) + 
+            (0.20 * score_health) + 
+            (0.15 * score_kcal) + 
+            (0.10 * score_fiber), 
+            1
+        )
 
         r['score_financial'] = score_fin
         r['score_protein'] = score_prot
         r['score_energy'] = score_kcal
+        r['score_fiber'] = score_fiber
         r['score_health'] = score_health
         r['score_composite'] = score_composite
 
@@ -609,6 +706,19 @@ def build_dataset():
         carbs_g REAL,
         sugars_g REAL,
         salt_g REAL,
+        fiber_g REAL,
+        unsaturated_fats_g REAL,
+        complex_carbs_g REAL,
+        saturates_per_crown REAL,
+        salt_per_crown REAL,
+        sugars_per_crown REAL,
+        fiber_per_crown REAL,
+        health_ratio REAL,
+        nutri_grade TEXT,
+        high_sat INTEGER,
+        high_salt INTEGER,
+        high_sugar INTEGER,
+        good_fiber INTEGER,
         euro_per_crown_alone REAL,
         euro_per_crown_menu REAL,
         euro_per_crown_menu_ks REAL,
@@ -619,12 +729,10 @@ def build_dataset():
         protein_per_crown REAL,
         protein_per_euro REAL,
         protein_caloric_density REAL,
-        bad_nutrients_g REAL,
-        bad_nutrients_per_crown REAL,
-        health_ratio REAL,
         score_financial REAL,
         score_protein REAL,
         score_energy REAL,
+        score_fiber REAL,
         score_health REAL,
         score_composite REAL
     )
@@ -636,11 +744,14 @@ def build_dataset():
             :id, :name, :clean_name, :tier, :tier_category, :type, :route_id, :image_url,
             :price_alone, :price_menu, :price_menu_ks, :student_burger_saving, :student_saving_per_crown,
             :kcal, :protein_g, :fat_g, :saturated_fats_g, :carbs_g, :sugars_g, :salt_g,
+            :fiber_g, :unsaturated_fats_g, :complex_carbs_g,
+            :saturates_per_crown, :salt_per_crown, :sugars_per_crown, :fiber_per_crown,
+            :health_ratio, :nutri_grade, :high_sat, :high_salt, :high_sugar, :good_fiber,
             :euro_per_crown_alone, :euro_per_crown_menu, :euro_per_crown_menu_ks,
             :crowns_per_euro_alone, :crowns_per_euro_menu,
             :kcal_per_crown, :kcal_per_euro, :protein_per_crown, :protein_per_euro,
-            :protein_caloric_density, :bad_nutrients_g, :bad_nutrients_per_crown, :health_ratio,
-            :score_financial, :score_protein, :score_energy, :score_health, :score_composite
+            :protein_caloric_density,
+            :score_financial, :score_protein, :score_energy, :score_fiber, :score_health, :score_composite
         )
         """, r)
 
@@ -648,12 +759,13 @@ def build_dataset():
     conn.close()
     print("Database updated successfully.")
 
-    # Export JSON files
-    os.makedirs('data', exist_ok=True)
-    with open('data/rewards.json', 'w', encoding='utf-8') as f:
-        json.dump(processed_rewards, f, ensure_ascii=False, indent=2)
-    with open('data/tiers.json', 'w', encoding='utf-8') as f:
-        json.dump(list(tiers_summary.values()), f, ensure_ascii=False, indent=2)
+    # Export JSON files to both data/ and src/data/
+    for folder in ['data', 'src/data']:
+        os.makedirs(folder, exist_ok=True)
+        with open(f'{folder}/rewards.json', 'w', encoding='utf-8') as f:
+            json.dump(processed_rewards, f, ensure_ascii=False, indent=2)
+        with open(f'{folder}/tiers.json', 'w', encoding='utf-8') as f:
+            json.dump(list(tiers_summary.values()), f, ensure_ascii=False, indent=2)
 
     # Student Offer Specific Analysis
     student_analysis = {
@@ -666,10 +778,11 @@ def build_dataset():
             "Recommandation Étudiant : Gardez vos couronnes en priorité pour le Palier 240 (Menus King Size Masters à 14,85€ -> 0,0619 €/pt) ou le Palier 80 (Snacks/King Fries/Ice Burger) non couverts par l'offre étudiante !"
         ]
     }
-    with open('data/student_offer_analysis.json', 'w', encoding='utf-8') as f:
-        json.dump(student_analysis, f, ensure_ascii=False, indent=2)
+    for folder in ['data', 'src/data']:
+        with open(f'{folder}/student_offer_analysis.json', 'w', encoding='utf-8') as f:
+            json.dump(student_analysis, f, ensure_ascii=False, indent=2)
 
-    print("Exported data/rewards.json, data/tiers.json, data/student_offer_analysis.json!")
+    print("Exported rewards.json, tiers.json, student_offer_analysis.json to data/ and src/data/!")
 
 if __name__ == "__main__":
     build_dataset()
