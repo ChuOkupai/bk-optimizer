@@ -1,18 +1,30 @@
 ---
 import '../styles/global.css';
 import Header from '../components/Header.astro';
-import HeroSection from '../components/HeroSection.astro';
+import MealBuilder from '../components/MealBuilder.astro';
 import TopRankings from '../components/TopRankings.astro';
 import StudentOfferBanner from '../components/StudentOfferBanner.astro';
 import TierSummaryCards from '../components/TierSummaryCards.astro';
 import InteractiveExplorer from '../components/InteractiveExplorer.astro';
 
+import catalogData from '../data/catalog.json';
 import rewardsData from '../data/rewards.json';
 import tiersData from '../data/tiers.json';
-import type { RewardItem, TierSummary } from '../types';
+import studentData from '../data/student_offer_analysis.json';
+import metaData from '../data/meta.json';
+import type { CatalogItem, RewardItem, TierSummary, StudentAnalysis, StoreMeta } from '../types';
 
+const catalog: CatalogItem[] = catalogData as CatalogItem[];
 const rewards: RewardItem[] = rewardsData as RewardItem[];
 const tiers: TierSummary[] = tiersData as TierSummary[];
+const student: StudentAnalysis = studentData as StudentAnalysis;
+const meta: StoreMeta = metaData as StoreMeta;
+
+const fetchedDate = new Date(meta.updated_at || meta.fetched_at).toLocaleDateString('fr-FR', {
+  day: '2-digit',
+  month: 'long',
+  year: 'numeric',
+});
 ---
 
 <!doctype html>
@@ -20,43 +32,42 @@ const tiers: TierSummary[] = tiersData as TierSummary[];
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Burger King Kingdom Optimizer | Haute Ingénierie des Couronnes</title>
-    <meta name="description" content="Étude mathématique de rentabilité des récompenses de fidélité Burger King France : ROI financier pur, protéines, calories, santé et analyse stratégique de l'offre étudiante." />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👑</text></svg>" />
-    
-    <!-- Preconnect Google Fonts for optimum speed -->
+    <title>BK Clean Bulk Optimizer · {meta.store_code} {meta.restaurant_name}</title>
+    <meta
+      name="description"
+      content={`Optimiseur prise de masse Clean Bulk & Fidélité Kingdom Burger King France (${meta.store_code} ${meta.restaurant_name}) : protéines/€, ingrédients officiels, fibres estimées et arbitrage offre étudiante.`}
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥩</text></svg>"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   </head>
 
   <body>
-    <!-- Top Royal Navigation -->
-    <Header userCrowns={494} restaurantName="Paris Parvis Saint-Lazare" totalRewards={rewards.length} />
+    <Header meta={meta} />
 
-    <!-- Main Container -->
     <main class="page-container">
-      <!-- 1. Hero Section & Interactive Crown Allocator -->
-      <HeroSection rewards={rewards} defaultCrowns={494} />
+      <MealBuilder catalog={catalog} rewards={rewards} meta={meta} />
 
-      <!-- 2. The Grand Royal Rankings (4 Profiles) -->
-      <TopRankings rewards={rewards} />
+      <TopRankings catalog={catalog} rewards={rewards} />
 
-      <!-- 3. Strategic Dossier: Student Offer Arbitrage -->
-      <StudentOfferBanner />
+      <StudentOfferBanner student={student} />
 
-      <!-- 4. The 7 Vaults / Paliers of the Kingdom -->
       <TierSummaryCards tiers={tiers} />
 
-      <!-- 5. Interactive Explorer & Precision Table -->
-      <InteractiveExplorer rewards={rewards} />
+      <InteractiveExplorer catalog={catalog} rewards={rewards} />
 
-      <!-- 6. Methodology & Scientific Ledger -->
-      <section class="methodology-card">
+      <section class="methodology-card" id="methodologie">
         <div class="m-card-header">
-          <div class="m-icon">📜</div>
+          <div class="m-icon">📊</div>
           <div>
-            <h3 class="m-title">Protocole Méthodologique & Intégrité des Données</h3>
-            <p class="m-sub">Relevé officiel certifié extrait en direct des services Burger King France.</p>
+            <h3 class="m-title">Méthodologie Clean Bulk & Sources Live ({meta.store_code})</h3>
+            <p class="m-sub">
+              Relevé officiel du {fetchedDate} · {meta.restaurant_name} ({meta.address})
+            </p>
           </div>
         </div>
 
@@ -64,62 +75,67 @@ const tiers: TierSummary[] = tiersData as TierSummary[];
           <div class="m-point">
             <span class="m-point-num">01</span>
             <div class="m-point-content">
-              <strong>Grille Tarifaire Réelle (Magasin K0122)</strong>
-              <p>Les prix solo, menus standards et surclassements King Size proviennent directement du flux API live du restaurant de <em>Paris Parvis Saint-Lazare</em> (relevé Septembre 2026).</p>
+              <strong>Catalogue & Ingrédients Live ({meta.store_code})</strong>
+              <p>
+                Les {meta.catalog_count} produits commandables, prix € (solo/menu/King Size) et compositions officielles (ingrédients, steaks, légumes, allergènes) proviennent de l’API magasin <em>{meta.store_code}</em> et de la carte nutritionnelle centrale Burger King France.
+              </p>
             </div>
           </div>
 
           <div class="m-point">
             <span class="m-point-num">02</span>
             <div class="m-point-content">
-              <strong>Catalogue Nutritionnel Central</strong>
-              <p>Les 72 références ont été croisées avec les 505 entrées de la matrice nutritionnelle officielle (kcal, protéines, glucides, sucres, lipides, acides gras saturés et sel).</p>
+              <strong>Formule Clean Bulk (0–100)</strong>
+              <p>
+                Pondération par défaut : 35 % Protéines/coût (normalisé au 95<sup>e</sup> percentile), 25 % Qualité & dose protéique, 15 % Fibres estimées, 25 % Propreté des macros (ratio lipides/protéines & sucres). Bonus <code>+15</code> pour les steaks bœuf grillés à la flamme, malus <code>-25</code> pour les produits frits/panés.
+              </p>
             </div>
           </div>
 
           <div class="m-point">
             <span class="m-point-num">03</span>
             <div class="m-point-content">
-              <strong>Calcul des Formules Menus</strong>
-              <p>Les récompenses de type menu (paliers 150, 200 et 240) intègrent le sandwich principal, la portion d'accompagnement moyenne (ou grande pour King Size) et une boisson zéro sucre.</p>
+              <strong>Transparence sur les Fibres</strong>
+              <p>
+                L’API nutritionnelle Burger King France ne publie pas les fibres alimentaires. Les valeurs affichées (<code>fiber_estimated</code>) sont estimées de façon transparente selon la recette (pains sésame/maïs, crudités, salades, frites).
+              </p>
             </div>
           </div>
 
           <div class="m-point">
             <span class="m-point-num">04</span>
             <div class="m-point-content">
-              <strong>Modélisation de l'Opportunité Étudiante</strong>
-              <p>L'arbitrage intègre le coût d'opportunité réel induit par l'offre étudiante (1 menu acheté = burger au choix pour 2,00&nbsp;€), révélant la décote réelle sur les burgers des paliers 120 et 135.</p>
+              <strong>Arbitrage Offre Étudiante Corrigé</strong>
+              <p>
+                Avec l’offre 1 menu = 2<sup>e</sup> burger à 2,00 €, utiliser 135 couronnes sur un burger éligible n’économise que 2,00 € réels ({student.whopper_student_real_ct_per_crown} ct/pt, -{student.student_loss_pct}%). Les couronnes conservent leur plein rendement sur le Palier 240 ({student.best_240_ct_per_crown} ct/pt).
+              </p>
             </div>
           </div>
         </div>
       </section>
     </main>
 
-    <!-- Luxury Royal Footer -->
     <footer class="footer">
       <div class="footer-inner">
         <div class="footer-brand">
-          <span class="f-crest">👑</span>
-          <span class="f-title">BK KINGDOM OPTIMIZER</span>
+          <span class="f-title">BK CLEAN BULK OPTIMIZER · {meta.store_code}</span>
         </div>
         <p class="f-desc">
-          Architecture statique haute performance propulsée par Astro 5 & TypeScript • Déployée sur GitHub Pages.
+          Dashboard statique Astro & TypeScript · Données {meta.restaurant_name} · Mise à jour {fetchedDate}
         </p>
         <div class="f-links">
-          <a href="#hero">Haut de page ↑</a>
+          <a href="#meal-builder">Calculateur</a>
           <span class="f-dot">•</span>
           <a href="#palmares">Palmarès</a>
           <span class="f-dot">•</span>
           <a href="#etudiants">Offre Étudiante</a>
           <span class="f-dot">•</span>
-          <a href="#simulateur">Simulateur</a>
-          <span class="f-dot">•</span>
           <a href="#explorateur">Explorateur</a>
+          <span class="f-dot">•</span>
+          <a href="#methodologie">Méthodologie</a>
         </div>
         <p class="footer-disclaimer">
-          Étude indépendante réalisée à des fins d'analyse algorithmique. Non affilié à Burger King France.<br />
-          Toutes les marques et photographies sont la propriété exclusive de Burger King France.
+          Outil d'analyse nutritionnelle et tarifaire indépendant. Non affilié à Burger King France.
         </p>
       </div>
     </footer>
@@ -130,68 +146,71 @@ const tiers: TierSummary[] = tiersData as TierSummary[];
   .page-container {
     max-width: 1400px;
     margin: 0 auto;
-    padding: 0 1.5rem 5rem;
+    padding: 0 1.25rem 4rem;
   }
 
-  /* Methodology Card */
   .methodology-card {
-    background: linear-gradient(165deg, rgba(20, 16, 13, 0.95) 0%, rgba(10, 8, 7, 0.98) 100%);
-    border: 1px solid var(--border-gold);
-    border-radius: var(--radius-lg);
-    padding: 2.5rem 2rem;
-    margin-top: 4.5rem;
-    box-shadow: var(--shadow-card);
+    background: var(--bg-surface, #111827);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: var(--radius-lg, 16px);
+    padding: 2rem 1.75rem;
+    margin-top: 3.5rem;
   }
 
   .m-card-header {
     display: flex;
     align-items: center;
     gap: 1rem;
-    margin-bottom: 2rem;
-    border-bottom: 1px solid var(--border-subtle);
-    padding-bottom: 1.25rem;
+    margin-bottom: 1.75rem;
+    border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    padding-bottom: 1.15rem;
   }
 
   .m-icon {
-    font-size: 2rem;
-    width: 50px;
-    height: 50px;
-    border-radius: 12px;
-    background: rgba(245, 158, 11, 0.1);
-    border: 1px solid rgba(245, 158, 11, 0.25);
+    font-size: 1.5rem;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.25);
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
   }
 
   .m-title {
-    font-size: 1.35rem;
-    color: var(--cream-100);
+    font-size: 1.2rem;
+    color: var(--text-primary, #f1f5f9);
+    margin-bottom: 0.2rem;
   }
 
   .m-sub {
-    font-size: 0.85rem;
-    color: var(--cream-400);
+    font-size: 0.82rem;
+    color: var(--text-secondary, #94a3b8);
   }
 
   .m-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 1.5rem;
+    gap: 1.35rem;
   }
 
   .m-point {
     display: flex;
-    gap: 1rem;
+    gap: 0.85rem;
+    background: rgba(15, 23, 42, 0.55);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.14));
+    border-radius: 12px;
+    padding: 1rem;
   }
 
   .m-point-num {
     font-family: var(--font-mono);
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: var(--gold-400);
-    opacity: 0.7;
-    line-height: 1;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--accent-sky, #38bdf8);
+    line-height: 1.1;
   }
 
   .m-point-content {
@@ -201,28 +220,36 @@ const tiers: TierSummary[] = tiersData as TierSummary[];
   }
 
   .m-point-content strong {
-    font-size: 0.92rem;
-    color: var(--cream-100);
+    font-size: 0.9rem;
+    color: var(--text-primary, #f1f5f9);
   }
 
   .m-point-content p {
-    font-size: 0.82rem;
-    color: var(--cream-400);
+    font-size: 0.8rem;
+    color: var(--text-secondary, #94a3b8);
     line-height: 1.55;
   }
 
   .m-point-content em {
-    color: var(--gold-300);
+    color: var(--accent-emerald, #10b981);
     font-style: normal;
+    font-weight: 600;
   }
 
-  /* Footer */
+  .m-point-content code {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    background: rgba(148, 163, 184, 0.12);
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    color: var(--text-primary, #f1f5f9);
+  }
+
   .footer {
-    background: linear-gradient(180deg, #0d0b09 0%, #060504 100%);
-    border-top: 1px solid var(--border-gold);
-    padding: 3.5rem 1.5rem 2.5rem;
+    background: #080b12;
+    border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    padding: 2.5rem 1.25rem 2rem;
     text-align: center;
-    position: relative;
   }
 
   .footer-inner {
@@ -231,70 +258,53 @@ const tiers: TierSummary[] = tiersData as TierSummary[];
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1.25rem;
-  }
-
-  .footer-brand {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-  }
-
-  .f-crest {
-    font-size: 1.4rem;
+    gap: 0.85rem;
   }
 
   .f-title {
-    font-family: var(--font-serif);
-    font-size: 1.15rem;
+    font-size: 0.95rem;
     font-weight: 800;
-    letter-spacing: 0.08em;
-    background: var(--gold-gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    letter-spacing: 0.06em;
+    color: var(--text-primary, #f1f5f9);
   }
 
   .f-desc {
-    font-size: 0.85rem;
-    color: var(--cream-400);
+    font-size: 0.8rem;
+    color: var(--text-secondary, #94a3b8);
   }
 
   .f-links {
     display: flex;
     align-items: center;
-    gap: 0.85rem;
-    font-size: 0.82rem;
-    color: var(--cream-300);
+    gap: 0.75rem;
+    font-size: 0.8rem;
     flex-wrap: wrap;
     justify-content: center;
   }
 
   .f-links a {
-    color: var(--cream-300);
-    transition: color 0.2s;
+    color: var(--text-secondary, #94a3b8);
   }
 
   .f-links a:hover {
-    color: var(--gold-300);
+    color: var(--accent-sky, #38bdf8);
   }
 
   .f-dot {
-    color: var(--text-muted);
+    color: var(--text-muted, #64748b);
   }
 
   .footer-disclaimer {
     font-size: 0.72rem;
-    color: var(--text-muted);
-    line-height: 1.6;
-    margin-top: 0.5rem;
+    color: var(--text-muted, #64748b);
   }
 
   @media (max-width: 640px) {
     .page-container {
-      padding: 0 1rem 3rem;
+      padding: 0 0.85rem 3rem;
     }
     .methodology-card {
-      padding: 1.5rem 1rem;
+      padding: 1.35rem 1rem;
     }
   }
 </style>

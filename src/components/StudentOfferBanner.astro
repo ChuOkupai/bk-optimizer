@@ -1,374 +1,325 @@
 ---
+import type { StudentAnalysis } from '../types';
+
+interface Props {
+  student: StudentAnalysis;
+}
+
+const { student } = Astro.props;
+const combo = student.clean_bulk_combo;
+const fmtEuro = (n: number) => n.toFixed(2).replace('.', ',');
 ---
 
 <section class="student-section" id="etudiants">
-  <div class="student-container">
-    <!-- Header Dossier -->
-    <div class="dossier-header">
-      <div class="dossier-tag">
-        <span class="dossier-dot"></span>
-        <span>NOTE STRATÉGIQUE CONFIDENTIELLE • ARBITRAGE PROMO</span>
-      </div>
-      <h2 class="dossier-title">Le Paradoxe de l'Offre Étudiante BK</h2>
-      <p class="dossier-subtitle">
-        Règle officielle en restaurant : <strong>1 Menu acheté = le 2<sup>ème</sup> burger identique ou au choix pour 2,00&nbsp;€</strong>.
-        Voici la démonstration mathématique de comment cette règle bouscule totalement la hiérarchie des points.
+  <div class="student-shell">
+    <div class="section-header">
+      <span class="section-eyebrow">
+        ARBITRAGE OFFRE ÉTUDIANTE · {student.store_code} ({student.restaurant_name})
+      </span>
+      <h2 class="section-title">Optimisation € &amp; Couronnes avec l'Offre Étudiante</h2>
+      <p class="section-desc">
+        {student.description}. Voici l'impact réel sur la valeur de vos points et votre ratio protéines/€.
       </p>
     </div>
 
-    <!-- Triptych Dossier Cards -->
-    <div class="dossier-cards">
-      <!-- Card 1 : Le Piège -->
-      <div class="dossier-card card-danger">
-        <div class="card-status-badge badge-danger">
-          <span>⚠️ Le Piège Classique</span>
+    <div class="student-grid">
+      <!-- Carte 1 : Le Piège Corrigé -->
+      <article class="student-card card-alert">
+        <div class="card-top">
+          <span class="pill pill-alert">⚠️ Piège Corrigé</span>
+          <span class="tier-tag font-mono">135 pts · Solo</span>
         </div>
-        
-        <h3 class="card-heading">Dépenser 135 couronnes pour un Whopper seul</h3>
-        
-        <div class="card-math-box">
-          <div class="math-line">
-            <span class="math-label">Prix carte solo :</span>
-            <span class="math-val">6,50 €</span>
+
+        <h3 class="card-title">135 pts sur un burger solo (Whopper®)</h3>
+
+        <div class="metrics-box">
+          <div class="m-row">
+            <span class="m-lbl">Prix carte solo</span>
+            <span class="m-val font-mono">{fmtEuro(student.whopper_solo_price)}&nbsp;€</span>
           </div>
-          <div class="math-line">
-            <span class="math-label">Coût étudiant en caisse :</span>
-            <span class="math-val text-strike">2,00 €</span>
+          <div class="m-row">
+            <span class="m-lbl">ROI théorique standard</span>
+            <span class="m-val font-mono">{student.whopper_std_ct_per_crown.toFixed(2)}&nbsp;ct/pt</span>
           </div>
-          <div class="math-line math-highlight">
-            <span class="math-label">Gain réel effectif :</span>
-            <span class="math-val val-danger">4,50 € <small>(au lieu de 6,50 €)</small></span>
+          <div class="m-row">
+            <span class="m-lbl">Économie réelle (2e burger offre)</span>
+            <span class="m-val text-alert font-mono">{fmtEuro(student.student_extra_burger_price)}&nbsp;€</span>
+          </div>
+          <div class="m-row m-row-total">
+            <span class="m-lbl">ROI effectif étudiant</span>
+            <span class="m-val text-alert font-mono">
+              {student.whopper_student_real_ct_per_crown.toFixed(2)}&nbsp;ct/pt (-{student.student_loss_pct.toFixed(1)}%)
+            </span>
           </div>
         </div>
 
-        <p class="card-text">
-          En tant qu'étudiant, ce burger ne vous coûte que 2,00&nbsp;€ avec un menu. Sacrifier 135 couronnes n'apporte donc que 4,50&nbsp;€ de pouvoir d'achat net. 
-          Votre ROI réel s'effondre à <strong>0,0333&nbsp;€ / point</strong> (-31% de perte de valeur).
+        <p class="card-body">
+          Avec l'offre étudiante (2<sup>e</sup> burger à <strong>{fmtEuro(student.student_extra_burger_price)}&nbsp;€</strong>),
+          dépenser 135 couronnes sur un Whopper ({fmtEuro(student.whopper_solo_price)}&nbsp;€) ne vous économise réellement
+          que <strong>{fmtEuro(student.student_extra_burger_price)}&nbsp;€</strong>, soit{' '}
+          <strong>{student.whopper_student_real_ct_per_crown.toFixed(2)}&nbsp;ct/pt</strong> (-{student.student_loss_pct.toFixed(1)}%
+          de perte de valeur vs {student.whopper_std_ct_per_crown.toFixed(2)}&nbsp;ct/pt).
         </p>
 
-        <div class="card-verdict verdict-danger">
-          <span class="verdict-icon">✕</span>
-          <span>Verdict : Dilapidation de points à proscrire</span>
+        <div class="card-footer text-alert">
+          <span>✕ À éviter avec des couronnes</span>
         </div>
-      </div>
+      </article>
 
-      <!-- Card 2 : Le Sacre -->
-      <div class="dossier-card card-winner">
-        <div class="card-crown-glow"></div>
-        <div class="card-status-badge badge-winner">
-          <span>👑 La Stratégie Souveraine</span>
-        </div>
-        
-        <h3 class="card-heading">Garder 240 couronnes pour un Menu King Size Master</h3>
-        
-        <div class="card-math-box math-gold">
-          <div class="math-line">
-            <span class="math-label">Valeur du menu complet :</span>
-            <span class="math-val">14,85 €</span>
-          </div>
-          <div class="math-line">
-            <span class="math-label">Éligibilité offre 2 € :</span>
-            <span class="math-val">0 % (Exclu)</span>
-          </div>
-          <div class="math-line math-highlight">
-            <span class="math-label">Rendement effectif net :</span>
-            <span class="math-val val-gold">6,19 ct / pt</span>
-          </div>
+      <!-- Carte 2 : Meilleur Combo Prise de Masse (€) -->
+      <article class="student-card card-bulk">
+        <div class="card-top">
+          <span class="pill pill-emerald">💪 Meilleur Combo Prise de Masse (€)</span>
+          <span class="tier-tag font-mono">{combo.protein_per_euro.toFixed(2)} g/€</span>
         </div>
 
-        <p class="card-text">
-          L'offre étudiante ne permet <strong>jamais</strong> d'obtenir un Menu King Size Master (14,85&nbsp;€) à 2&nbsp;€. Votre dépense de couronnes atteint ici son plein potentiel d'arbitrage sans aucune décote promotionnelle.
+        <h3 class="card-title">
+          Menu {combo.menu_item} + {combo.extra_burger}
+        </h3>
+
+        <div class="metrics-box">
+          <div class="m-row">
+            <span class="m-lbl">Menu {combo.menu_item}</span>
+            <span class="m-val font-mono">{fmtEuro(combo.menu_price)}&nbsp;€</span>
+          </div>
+          <div class="m-row">
+            <span class="m-lbl">+ {combo.extra_burger} (offre étudiante)</span>
+            <span class="m-val font-mono">{fmtEuro(combo.extra_price)}&nbsp;€</span>
+          </div>
+          <div class="m-row">
+            <span class="m-lbl">Total apports</span>
+            <span class="m-val text-protein font-mono">
+              {combo.total_protein_g.toFixed(0)}g prot · {combo.total_kcal.toFixed(0)} kcal · {combo.total_fiber_g.toFixed(1)}g fib
+            </span>
+          </div>
+          <div class="m-row m-row-total">
+            <span class="m-lbl">Coût total &amp; rendement</span>
+            <span class="m-val text-protein font-mono">
+              {fmtEuro(combo.total_cost)}&nbsp;€ → {combo.protein_per_euro.toFixed(2)}&nbsp;g prot/€
+            </span>
+          </div>
+        </div>
+
+        <p class="card-body">
+          En paiement euros, associer <strong>Menu {combo.menu_item}</strong> ({fmtEuro(combo.menu_price)}&nbsp;€)
+          et <strong>{combo.extra_burger}</strong> ({fmtEuro(combo.extra_price)}&nbsp;€) délivre{' '}
+          <strong>{combo.total_protein_g.toFixed(0)}&nbsp;g de protéines</strong>, {combo.total_kcal.toFixed(0)}&nbsp;kcal et{' '}
+          {combo.total_fiber_g.toFixed(1)}&nbsp;g de fibres pour <strong>{fmtEuro(combo.total_cost)}&nbsp;€</strong>.
         </p>
 
-        <div class="card-verdict verdict-winner">
-          <span class="verdict-icon">✓</span>
-          <span>Verdict : Rentabilité maximale absolue</span>
+        <div class="card-footer text-protein">
+          <span>✓ Rendement protéines/€ maximal en caisse</span>
         </div>
-      </div>
+      </article>
 
-      <!-- Card 3 : Le Triptyque Snack -->
-      <div class="dossier-card card-snack">
-        <div class="card-status-badge badge-snack">
-          <span>💡 L'Alliance Complète</span>
-        </div>
-        
-        <h3 class="card-heading">Menu Étudiant en € + Snacks à 40 / 80 points</h3>
-        
-        <div class="card-math-box">
-          <div class="math-line">
-            <span class="math-label">Menu + Burger étudiant :</span>
-            <span class="math-val">Payé en euros</span>
-          </div>
-          <div class="math-line">
-            <span class="math-label">Snacks hors promotion :</span>
-            <span class="math-val">Payés en couronnes</span>
-          </div>
-          <div class="math-line math-highlight">
-            <span class="math-label">ROI Snacks (Chili Cheese) :</span>
-            <span class="math-val val-snack">9,88 ct / pt</span>
-          </div>
+      <!-- Carte 3 : Stratégie Optimale Couronnes -->
+      <article class="student-card card-crowns">
+        <div class="card-top">
+          <span class="pill pill-amber">👑 Stratégie Optimale Couronnes</span>
+          <span class="tier-tag font-mono">Palier 240 / 40 pts</span>
         </div>
 
-        <p class="card-text">
-          Payez votre menu et votre 2ᵉ burger étudiant en argent réel, et réservez vos points pour les pépites exclues de l'offre (Chili Cheese 4 à 40 pts, King Fries à 80 pts, King Fusion au Nutella).
+        <h3 class="card-title">{student.best_240_name} ou Palier 40</h3>
+
+        <div class="metrics-box">
+          <div class="m-row">
+            <span class="m-lbl">Top Palier 240</span>
+            <span class="m-val font-mono">{student.best_240_name}</span>
+          </div>
+          <div class="m-row">
+            <span class="m-lbl">Valeur carte (exclue de l'offre)</span>
+            <span class="m-val font-mono">{fmtEuro(student.best_240_price)}&nbsp;€</span>
+          </div>
+          <div class="m-row">
+            <span class="m-lbl">Alternative protéinée (40 pts)</span>
+            <span class="m-val font-mono">Cheeseburger / Hamburger</span>
+          </div>
+          <div class="m-row m-row-total">
+            <span class="m-lbl">Rendement protégé</span>
+            <span class="m-val text-price font-mono">{student.best_240_ct_per_crown.toFixed(2)}&nbsp;ct/pt</span>
+          </div>
+        </div>
+
+        <p class="card-body">
+          Conservez vos points pour le <strong>Palier 240</strong> (<strong>{student.best_240_name}</strong> à{' '}
+          {fmtEuro(student.best_240_price)}&nbsp;€ → <strong>{student.best_240_ct_per_crown.toFixed(2)}&nbsp;ct/pt</strong>,
+          exclu de l'offre étudiante) ou pour ajouter des burgers bœuf bonus à <strong>40&nbsp;pts</strong> (Cheeseburger / Hamburger).
         </p>
 
-        <div class="card-verdict verdict-snack">
-          <span class="verdict-icon">★</span>
-          <span>Verdict : Combo régal sans compromis</span>
+        <div class="card-footer text-price">
+          <span>★ Zéro décote face à l'offre étudiante</span>
         </div>
-      </div>
+      </article>
     </div>
   </div>
 </section>
 
 <style>
   .student-section {
-    margin: 4.5rem 0 3rem;
+    margin: 3rem 0;
   }
 
-  .student-container {
-    background: linear-gradient(175deg, rgba(20, 16, 13, 0.95) 0%, rgba(10, 8, 7, 0.98) 100%);
-    border: 1px solid var(--border-gold);
+  .student-shell {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    padding: 2.5rem 2rem;
-    box-shadow: 0 20px 60px -15px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
-    position: relative;
-    overflow: hidden;
+    padding: 1.75rem;
+    box-shadow: var(--shadow-card);
   }
 
-  .student-container::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 20%;
-    right: 20%;
-    height: 1px;
-    background: var(--gold-gradient);
-    opacity: 0.7;
-  }
-
-  .dossier-header {
-    text-align: center;
-    max-width: 780px;
-    margin: 0 auto 2.5rem;
-  }
-
-  .dossier-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--gold-400);
-    margin-bottom: 0.75rem;
-  }
-
-  .dossier-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--gold-400);
-    box-shadow: 0 0 8px var(--gold-400);
-  }
-
-  .dossier-title {
-    font-size: clamp(1.8rem, 3.2vw, 2.5rem);
-    color: var(--cream-100);
-    margin-bottom: 0.65rem;
-  }
-
-  .dossier-subtitle {
-    font-size: 0.95rem;
-    color: var(--cream-400);
-    line-height: 1.65;
-  }
-
-  .dossier-subtitle strong {
-    color: var(--gold-300);
-  }
-
-  /* Cards */
-  .dossier-cards {
+  .student-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
   }
 
-  .dossier-card {
-    background: rgba(255, 255, 255, 0.02);
+  .student-card {
+    background: rgba(30, 41, 59, 0.42);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-md);
-    padding: 1.75rem 1.5rem;
+    padding: 1.25rem;
     display: flex;
     flex-direction: column;
-    gap: 1.15rem;
-    position: relative;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-    transition: transform 0.3s ease, border-color 0.3s ease;
+    gap: 0.9rem;
+    transition: border-color 0.2s ease, transform 0.2s ease;
   }
 
-  .dossier-card:hover {
-    transform: translateY(-4px);
+  .student-card:hover {
+    transform: translateY(-2px);
   }
 
-  .card-danger {
-    border-color: rgba(225, 29, 72, 0.35);
-    background: linear-gradient(180deg, rgba(225, 29, 72, 0.06) 0%, rgba(18, 14, 12, 0.95) 100%);
+  .card-alert {
+    border-top: 2px solid var(--rose-500);
+  }
+  .card-alert:hover {
+    border-color: var(--border-rose);
   }
 
-  .card-winner {
-    border-color: var(--gold-400);
-    background: linear-gradient(180deg, rgba(245, 158, 11, 0.12) 0%, rgba(18, 14, 12, 0.95) 100%);
-    box-shadow: 0 15px 40px -10px rgba(245, 158, 11, 0.25);
+  .card-bulk {
+    border-top: 2px solid var(--emerald-500);
+  }
+  .card-bulk:hover {
+    border-color: var(--border-emerald);
   }
 
-  .card-crown-glow {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 150px;
-    height: 150px;
-    background: radial-gradient(circle, rgba(245, 158, 11, 0.2), transparent 70%);
-    pointer-events: none;
+  .card-crowns {
+    border-top: 2px solid var(--amber-500);
+  }
+  .card-crowns:hover {
+    border-color: var(--border-amber);
   }
 
-  .card-snack {
-    border-color: rgba(251, 191, 36, 0.25);
-    background: linear-gradient(180deg, rgba(251, 191, 36, 0.05) 0%, rgba(18, 14, 12, 0.95) 100%);
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
   }
 
-  .card-status-badge {
-    align-self: flex-start;
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.6rem;
+    border-radius: var(--radius-full);
     font-size: 0.72rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    padding: 0.35rem 0.75rem;
-    border-radius: var(--radius-full);
+    border: 1px solid transparent;
   }
 
-  .badge-danger {
-    background: rgba(225, 29, 72, 0.15);
-    color: var(--flame-400);
-    border: 1px solid rgba(225, 29, 72, 0.4);
+  .pill-alert {
+    background: rgba(244, 63, 94, 0.14);
+    color: var(--rose-400);
+    border-color: rgba(244, 63, 94, 0.32);
   }
 
-  .badge-winner {
-    background: var(--gold-gradient);
-    color: #000;
-    font-weight: 800;
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+  .pill-emerald {
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--emerald-400);
+    border-color: rgba(16, 185, 129, 0.32);
   }
 
-  .badge-snack {
-    background: rgba(251, 191, 36, 0.15);
-    color: var(--gold-300);
-    border: 1px solid rgba(251, 191, 36, 0.4);
+  .pill-amber {
+    background: rgba(245, 158, 11, 0.14);
+    color: var(--amber-400);
+    border-color: rgba(245, 158, 11, 0.32);
   }
 
-  .card-heading {
-    font-size: 1.15rem;
-    color: var(--cream-100);
+  .tier-tag {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .card-title {
+    font-size: 1.02rem;
+    font-weight: 700;
     line-height: 1.3;
+    color: var(--text-primary);
   }
 
-  .card-math-box {
-    background: rgba(0, 0, 0, 0.4);
+  .metrics-box {
+    background: var(--bg-deep);
     border: 1px solid var(--border-subtle);
-    border-radius: 10px;
-    padding: 0.85rem 1rem;
+    border-radius: var(--radius-sm);
+    padding: 0.75rem 0.85rem;
     display: flex;
     flex-direction: column;
-    gap: 0.45rem;
+    gap: 0.42rem;
   }
 
-  .math-line {
+  .m-row {
     display: flex;
+    align-items: baseline;
     justify-content: space-between;
-    align-items: center;
-    font-size: 0.82rem;
+    gap: 0.5rem;
+    font-size: 0.78rem;
   }
 
-  .math-label {
-    color: var(--cream-400);
+  .m-lbl {
+    color: var(--text-muted);
   }
 
-  .math-val {
-    font-family: var(--font-mono);
+  .m-val {
     font-weight: 600;
-    color: var(--cream-100);
+    color: var(--text-primary);
+    text-align: right;
   }
 
-  .text-strike {
-    text-decoration: line-through;
-    color: var(--flame-400);
-  }
-
-  .math-highlight {
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    padding-top: 0.45rem;
+  .m-row-total {
     margin-top: 0.2rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-subtle);
+    font-size: 0.81rem;
   }
 
-  .val-danger {
-    color: var(--flame-400);
-    font-weight: 700;
-  }
-
-  .val-gold {
-    color: var(--gold-400);
-    font-weight: 700;
-  }
-
-  .val-snack {
-    color: var(--emerald-400);
-    font-weight: 700;
-  }
-
-  .card-text {
-    font-size: 0.88rem;
-    color: var(--cream-300);
-    line-height: 1.6;
+  .card-body {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
     flex-grow: 1;
   }
 
-  .card-text strong {
-    color: var(--cream-100);
+  .card-body strong {
+    color: var(--text-primary);
   }
 
-  .card-verdict {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    font-size: 0.8rem;
+  .card-footer {
+    font-size: 0.78rem;
     font-weight: 700;
-    padding-top: 0.75rem;
+    padding-top: 0.65rem;
     border-top: 1px solid var(--border-subtle);
   }
 
-  .verdict-danger {
-    color: var(--flame-400);
-  }
-
-  .verdict-winner {
-    color: var(--gold-400);
-  }
-
-  .verdict-snack {
-    color: var(--emerald-400);
-  }
-
-  .verdict-icon {
-    font-size: 1rem;
-    font-weight: 900;
+  @media (max-width: 1024px) {
+    .student-grid {
+      grid-template-columns: 1fr;
+    }
   }
 
   @media (max-width: 640px) {
-    .student-container {
-      padding: 1.5rem 1rem;
+    .student-shell {
+      padding: 1.15rem;
     }
   }
 </style>

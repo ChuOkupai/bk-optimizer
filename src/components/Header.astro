@@ -1,307 +1,282 @@
 ---
+import type { StoreMeta } from '../types';
+
 interface Props {
-  userCrowns?: number;
-  restaurantName?: string;
-  totalRewards?: number;
+  meta: StoreMeta;
 }
 
-const {
-  userCrowns = 494,
-  restaurantName = "Paris Parvis Saint-Lazare",
-  totalRewards = 72
-} = Astro.props;
+const { meta } = Astro.props;
+const shortStoreName = meta.restaurant_name.replace(/^Burger King\s+/i, '').trim();
 ---
 
-<header class="header">
+<header class="site-header">
   <div class="header-inner">
-    <!-- Brand / Royal Crest -->
-    <a href="#hero" class="brand">
-      <div class="crest-wrap">
-        <div class="crest-glow"></div>
-        <div class="crest-box">
-          <span class="crest-symbol">👑</span>
-        </div>
-      </div>
-      <div class="brand-text">
-        <div class="brand-title">
-          <span class="title-main">KINGDOM</span>
-          <span class="title-accent">OPTIMIZER</span>
-        </div>
-        <span class="brand-tagline">Haute Ingénierie des Points Burger King</span>
-      </div>
-    </a>
+    <div class="brand-group">
+      <a href="#hero" class="brand-link">
+        <span class="brand-mark" aria-hidden="true">BK</span>
+        <span class="brand-title">BK OPTIMIZER</span>
+      </a>
+      <span class="store-badge" title={`${meta.restaurant_name} — ${meta.address}`}>
+        <span class="store-dot" aria-hidden="true"></span>
+        <span class="font-mono">{meta.store_code}</span>
+        <span class="store-sep">·</span>
+        <span class="store-city">{shortStoreName}</span>
+      </span>
+    </div>
 
-    <!-- Nav Anchors -->
-    <nav class="nav-links">
+    <nav class="header-nav" aria-label="Navigation principale">
+      <a href="#meal-builder" class="nav-link">Meal Builder</a>
       <a href="#palmares" class="nav-link">Palmarès</a>
-      <a href="#etudiants" class="nav-link">Arbitrage Étudiant</a>
-      <a href="#paliers" class="nav-link">Les 7 Paliers</a>
-      <a href="#simulateur" class="nav-link">Simulateur</a>
-      <a href="#explorateur" class="nav-link nav-link-highlight">Explorateur 72</a>
+      <a href="#etudiants" class="nav-link">Offre Étudiante</a>
+      <a href="#explorateur" class="nav-link">Explorateur</a>
     </nav>
 
-    <!-- Meta Badges & Crown Balance -->
-    <div class="header-actions">
-      <!-- Store Tag -->
-      <div class="meta-pill store-pill" title="Code Magasin Officiel : K0122">
-        <span class="dot-live"></span>
-        <span class="pill-text"><span class="pill-dim">Magasin :</span> <strong>{restaurantName}</strong></span>
-      </div>
-
-      <!-- User Crown Solde Tag -->
-      <div class="meta-pill crowns-pill" id="headerCrownsPill">
-        <span class="crown-icon">👑</span>
-        <div class="crowns-content">
-          <span class="crowns-label">Votre Solde</span>
-          <span class="crowns-val" id="headerCrownsCount">{userCrowns} pts</span>
-        </div>
-      </div>
+    <div class="mode-toggle" data-global-mode-toggle role="group" aria-label="Mode d'analyse">
+      <button
+        type="button"
+        class="mode-btn active"
+        data-mode="catalog"
+        aria-pressed="true"
+      >
+        <span aria-hidden="true">🍔</span>
+        <span>Carte {meta.store_code} (€)</span>
+      </button>
+      <button
+        type="button"
+        class="mode-btn"
+        data-mode="rewards"
+        aria-pressed="false"
+      >
+        <span aria-hidden="true">👑</span>
+        <span>Fidélité ({meta.user_crowns} pts)</span>
+      </button>
     </div>
   </div>
 </header>
 
+<script>
+  import type { AppMode } from '../types';
+
+  const initHeaderModeToggle = () => {
+    const toggleRoot = document.querySelector('[data-global-mode-toggle]');
+    if (!toggleRoot) return;
+
+    const buttons = Array.from(toggleRoot.querySelectorAll<HTMLButtonElement>('[data-mode]'));
+
+    const applyModeUI = (mode: AppMode) => {
+      window.__BK_MODE__ = mode;
+      document.documentElement.dataset.bkMode = mode;
+
+      buttons.forEach((btn) => {
+        const isActive = btn.dataset.mode === mode;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-pressed', String(isActive));
+      });
+    };
+
+    const initialMode: AppMode = window.__BK_MODE__ === 'rewards' ? 'rewards' : 'catalog';
+    applyModeUI(initialMode);
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode: AppMode = btn.dataset.mode === 'rewards' ? 'rewards' : 'catalog';
+        if (window.__BK_MODE__ === nextMode) return;
+        applyModeUI(nextMode);
+        window.dispatchEvent(new CustomEvent('bk:modechange', { detail: { mode: nextMode } }));
+      });
+    });
+
+    window.addEventListener('bk:modechange', (event: Event) => {
+      const customEvent = event as CustomEvent<{ mode?: AppMode }>;
+      const incoming = customEvent.detail?.mode;
+      if (incoming === 'catalog' || incoming === 'rewards') {
+        applyModeUI(incoming);
+      }
+    });
+  };
+
+  initHeaderModeToggle();
+</script>
+
 <style>
-  .header {
+  .site-header {
     position: sticky;
     top: 0;
-    z-index: 999;
-    backdrop-filter: blur(24px) saturate(190%);
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    background: rgba(8, 7, 6, 0.94);
-    border-bottom: 1px solid rgba(245, 158, 11, 0.3);
-    box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.85);
-    transition: all 0.3s ease;
+    z-index: 900;
+    background: rgba(11, 15, 23, 0.86);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .header-inner {
     max-width: 1400px;
     margin: 0 auto;
-    padding: 0.85rem 1.5rem;
+    padding: 0.7rem 1.5rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 1.5rem;
-  }
-
-  /* Royal Crest */
-  .brand {
-    display: flex;
-    align-items: center;
     gap: 1rem;
-    text-decoration: none;
+    flex-wrap: wrap;
   }
 
-  .crest-wrap {
-    position: relative;
-    width: 44px;
-    height: 44px;
+  .brand-group {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 0.75rem;
+    min-width: 0;
   }
 
-  .crest-glow {
-    position: absolute;
-    inset: -2px;
-    background: var(--gold-gradient);
-    border-radius: 12px;
-    opacity: 0.6;
-    filter: blur(6px);
-    transition: opacity 0.3s;
+  .brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    color: var(--text-primary);
   }
 
-  .brand:hover .crest-glow {
-    opacity: 1;
-    filter: blur(9px);
+  .brand-link:hover {
+    color: var(--text-primary);
   }
 
-  .crest-box {
-    position: relative;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(145deg, #241c14 0%, #120e0a 100%);
-    border: 1px solid var(--gold-400);
-    border-radius: 11px;
-    display: flex;
+  .brand-mark {
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
-  }
-
-  .crest-symbol {
-    font-size: 1.4rem;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-  }
-
-  .brand-text {
-    display: flex;
-    flex-direction: column;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-sm);
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid var(--border-emerald);
+    color: var(--emerald-400);
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
   }
 
   .brand-title {
-    display: flex;
-    align-items: baseline;
-    gap: 0.35rem;
-    line-height: 1.1;
-  }
-
-  .title-main {
-    font-family: var(--font-serif);
-    font-size: 1.25rem;
+    font-size: 0.95rem;
     font-weight: 800;
-    letter-spacing: 0.08em;
-    color: var(--cream-100);
+    letter-spacing: 0.04em;
+    color: var(--text-primary);
+    white-space: nowrap;
   }
 
-  .title-accent {
-    font-family: var(--font-serif);
-    font-size: 1.25rem;
-    font-weight: 800;
-    letter-spacing: 0.06em;
-    background: var(--gold-gradient);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .brand-tagline {
-    font-size: 0.72rem;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--cream-400);
+  .store-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--radius-full);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    font-size: 0.75rem;
     font-weight: 500;
+    color: var(--text-secondary);
+    white-space: nowrap;
   }
 
-  /* Navigation Links */
-  .nav-links {
+  .store-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--emerald-500);
+    flex-shrink: 0;
+  }
+
+  .store-sep {
+    color: var(--text-dim);
+  }
+
+  .header-nav {
     display: flex;
     align-items: center;
-    gap: 1.5rem;
+    gap: 0.25rem;
   }
 
   .nav-link {
-    font-size: 0.85rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--radius-xs);
+    font-size: 0.8125rem;
     font-weight: 500;
-    color: var(--cream-300);
-    transition: color 0.2s, transform 0.2s;
-    letter-spacing: 0.02em;
-    position: relative;
-    padding: 0.3rem 0;
-  }
-
-  .nav-link::after {
-    content: '';
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    width: 0%;
-    height: 1.5px;
-    background: var(--gold-gradient);
-    transition: width 0.25s ease;
+    color: var(--text-muted);
+    transition: color 0.15s ease, background-color 0.15s ease;
+    white-space: nowrap;
   }
 
   .nav-link:hover {
-    color: var(--gold-300);
+    color: var(--text-primary);
+    background: rgba(148, 163, 184, 0.08);
   }
 
-  .nav-link:hover::after {
-    width: 100%;
-  }
-
-  .nav-link-highlight {
-    color: var(--gold-400);
-    font-weight: 600;
-  }
-
-  /* Actions & Pills */
-  .header-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-  }
-
-  .meta-pill {
+  /* Segmented Global Toggle */
+  .mode-toggle {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
-    padding: 0.45rem 0.95rem;
-    border-radius: var(--radius-full);
+    padding: 0.22rem;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
-    background: rgba(26, 21, 17, 0.7);
+    gap: 0.2rem;
+  }
+
+  .mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: var(--radius-sm);
     font-size: 0.8rem;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-    transition: all 0.25s ease;
-  }
-
-  .store-pill {
-    border-color: rgba(255, 255, 255, 0.1);
-  }
-
-  .dot-live {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--emerald-400);
-    box-shadow: 0 0 8px var(--emerald-400);
-    animation: pulseGlow 2s infinite;
-  }
-
-  .pill-dim {
-    color: var(--text-muted);
-  }
-
-  .crowns-pill {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(217, 119, 6, 0.08));
-    border: 1px solid var(--gold-400);
-    box-shadow: 0 0 20px -3px rgba(245, 158, 11, 0.25);
-    padding: 0.4rem 1.1rem;
-    cursor: pointer;
-  }
-
-  .crowns-pill:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 0 25px rgba(245, 158, 11, 0.4);
-    border-color: var(--gold-300);
-  }
-
-  .crown-icon {
-    font-size: 1.15rem;
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
-  }
-
-  .crowns-content {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.15;
-  }
-
-  .crowns-label {
-    font-size: 0.65rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--gold-300);
     font-weight: 600;
+    color: var(--text-muted);
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    border: 1px solid transparent;
+    white-space: nowrap;
   }
 
-  .crowns-val {
-    font-family: var(--font-mono);
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  .mode-btn:hover:not(.active) {
+    color: var(--text-primary);
+    background: rgba(148, 163, 184, 0.06);
   }
 
-  @media (max-width: 1024px) {
-    .nav-links {
+  .mode-btn.active[data-mode='catalog'] {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: var(--border-emerald);
+    color: var(--emerald-400);
+  }
+
+  .mode-btn.active[data-mode='rewards'] {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: var(--border-amber);
+    color: var(--amber-400);
+  }
+
+  @media (max-width: 1080px) {
+    .header-nav {
       display: none;
     }
   }
 
-  @media (max-width: 640px) {
-    .store-pill {
+  @media (max-width: 680px) {
+    .header-inner {
+      padding: 0.65rem 1rem;
+    }
+
+    .store-badge {
       display: none;
     }
-    .brand-tagline {
-      display: none;
+
+    .mode-toggle {
+      width: 100%;
+      justify-content: stretch;
+    }
+
+    .mode-btn {
+      flex: 1;
+      justify-content: center;
+      padding: 0.42rem 0.5rem;
+      font-size: 0.76rem;
     }
   }
 </style>

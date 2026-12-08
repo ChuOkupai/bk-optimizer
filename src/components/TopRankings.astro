@@ -1,435 +1,590 @@
 ---
-import type { RewardItem } from '../types';
+import type { CatalogItem, NutriGrade, RewardItem } from '../types';
 
 interface Props {
+  catalog: CatalogItem[];
   rewards: RewardItem[];
 }
 
-const { rewards } = Astro.props;
+const { catalog, rewards } = Astro.props;
 
-// Top 3 Financial
-const topFinancial = [...rewards]
-  .sort((a, b) => b.score_financial - a.score_financial)
+interface PodiumEntry {
+  id: string;
+  name: string;
+  image_url: string;
+  cooking_method: string;
+  is_fried: boolean;
+  nutri_grade: NutriGrade;
+  metaLine: string;
+  macroLine: string;
+  valueText: string;
+  unitText: string;
+}
+
+interface PodiumGroup {
+  id: string;
+  title: string;
+  subtitle: string;
+  accent: 'emerald' | 'sky' | 'lime' | 'amber';
+  icon: string;
+  entries: PodiumEntry[];
+}
+
+const getCookingMeta = (cookingMethod: string, isFried: boolean) => {
+  if (isFried || cookingMethod === 'fried') {
+    return { label: '🍟 Frit', cls: 'badge-fried' };
+  }
+  if (cookingMethod === 'grilled') {
+    return { label: '🔥 Grillé', cls: 'badge-grilled' };
+  }
+  if (cookingMethod === 'fresh') {
+    return { label: '🥗 Frais', cls: 'badge-fresh' };
+  }
+  if (cookingMethod === 'baked') {
+    return { label: '🥖 Four', cls: 'badge-baked' };
+  }
+  return { label: '🍽️ Autre', cls: 'badge-other' };
+};
+
+const getGradeClass = (grade: NutriGrade) =>
+  grade === 'N/A' ? 'grade-na' : `grade-${grade.toLowerCase()}`;
+
+// --- CATALOG MODE TOP 3s ---
+const catalogCleanBulk = [...catalog]
+  .sort((a, b) => b.score_clean_bulk - a.score_clean_bulk)
   .slice(0, 3);
 
-// Top 3 Protein
-const topProtein = [...rewards]
-  .sort((a, b) => b.score_protein - a.score_protein)
+const catalogProtPerEuro = catalog
+  .filter((item) => item.protein_g >= 10)
+  .sort((a, b) => b.protein_per_euro - a.protein_per_euro)
   .slice(0, 3);
 
-// Top 3 Energy
-const topEnergy = [...rewards]
-  .sort((a, b) => b.score_energy - a.score_energy)
+const nonFriedHighProt = catalog.filter((item) => !item.is_fried && item.protein_g >= 15);
+const protFiberPool =
+  nonFriedHighProt.length >= 3
+    ? nonFriedHighProt
+    : catalog.filter((item) => item.protein_g >= 15);
+
+const catalogProtAndFiber = [...protFiberPool]
+  .sort((a, b) => {
+    const scoreA = a.protein_g + a.fiber_g * 3 + (a.cooking_method === 'grilled' ? 0.5 : 0);
+    const scoreB = b.protein_g + b.fiber_g * 3 + (b.cooking_method === 'grilled' ? 0.5 : 0);
+    return scoreB - scoreA;
+  })
   .slice(0, 3);
 
-// Top 3 Health
-const topHealth = [...rewards]
-  .sort((a, b) => b.score_health - a.score_health)
+const catalogEnergyPerEuro = catalog
+  .filter((item) => item.protein_g >= 10)
+  .sort((a, b) => b.kcal_per_euro - a.kcal_per_euro)
   .slice(0, 3);
+
+const catalogGroups: PodiumGroup[] = [
+  {
+    id: 'cat-clean-bulk',
+    title: 'Clean Bulk (Score Global)',
+    subtitle: 'Équilibre protéines/€, qualité macro, fibres & cuisson',
+    accent: 'emerald',
+    icon: '🎯',
+    entries: catalogCleanBulk.map((item) => ({
+      id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      cooking_method: item.cooking_method,
+      is_fried: item.is_fried,
+      nutri_grade: item.nutri_grade,
+      metaLine: `${item.price_alone.toFixed(2)} € · ${item.category}`,
+      macroLine: `${item.protein_g.toFixed(0)}g prot · ${item.fiber_g.toFixed(1)}g fib · ${item.kcal.toFixed(0)} kcal`,
+      valueText: item.score_clean_bulk.toFixed(1),
+      unitText: '/100',
+    })),
+  },
+  {
+    id: 'cat-prot-euro',
+    title: 'Protéines / Euro',
+    subtitle: 'Rendement protéique pur (articles ≥ 10g prot)',
+    accent: 'sky',
+    icon: '💪',
+    entries: catalogProtPerEuro.map((item) => ({
+      id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      cooking_method: item.cooking_method,
+      is_fried: item.is_fried,
+      nutri_grade: item.nutri_grade,
+      metaLine: `${item.price_alone.toFixed(2)} € · ${item.kcal.toFixed(0)} kcal`,
+      macroLine: `${item.protein_g.toFixed(0)}g prot · ${item.fiber_g.toFixed(1)}g fib`,
+      valueText: item.protein_per_euro.toFixed(2),
+      unitText: 'g/€',
+    })),
+  },
+  {
+    id: 'cat-prot-fiber',
+    title: 'Max Protéines & Fibres',
+    subtitle: 'Priorité non-frits / grillés (prot + 3×fibres)',
+    accent: 'lime',
+    icon: '🥗',
+    entries: catalogProtAndFiber.map((item) => ({
+      id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      cooking_method: item.cooking_method,
+      is_fried: item.is_fried,
+      nutri_grade: item.nutri_grade,
+      metaLine: `${item.price_alone.toFixed(2)} € · ${item.protein_per_euro.toFixed(2)} g/€`,
+      macroLine: `${item.protein_g.toFixed(0)}g prot · ${item.fiber_g.toFixed(1)}g fib`,
+      valueText: (item.protein_g + item.fiber_g * 3).toFixed(1),
+      unitText: 'idx',
+    })),
+  },
+  {
+    id: 'cat-energy-euro',
+    title: 'Énergie / Euro (Prise de Masse)',
+    subtitle: 'Calories par euro (articles ≥ 10g prot)',
+    accent: 'amber',
+    icon: '⚡',
+    entries: catalogEnergyPerEuro.map((item) => ({
+      id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      cooking_method: item.cooking_method,
+      is_fried: item.is_fried,
+      nutri_grade: item.nutri_grade,
+      metaLine: `${item.price_alone.toFixed(2)} € · ${item.kcal.toFixed(0)} kcal`,
+      macroLine: `${item.protein_g.toFixed(0)}g prot · ${item.fiber_g.toFixed(1)}g fib`,
+      valueText: item.kcal_per_euro.toFixed(0),
+      unitText: 'kcal/€',
+    })),
+  },
+];
+
+// --- REWARDS MODE TOP 3s ---
+const rewardsCleanBulk = [...rewards]
+  .sort((a, b) => b.score_clean_bulk - a.score_clean_bulk)
+  .slice(0, 3);
+
+const rewardsProtPerCrown = [...rewards]
+  .sort((a, b) => b.protein_per_crown - a.protein_per_crown)
+  .slice(0, 3);
+
+const rewardsEffectiveRoi = [...rewards]
+  .sort((a, b) => b.effective_euro_per_crown - a.effective_euro_per_crown)
+  .slice(0, 3);
+
+const rewardsFiberMacro = rewards
+  .filter((item) => item.protein_g >= 15)
+  .sort((a, b) => {
+    const scoreA = a.score_health;
+    const scoreB = b.score_health;
+    if (scoreB !== scoreA) return scoreB - scoreA;
+    return b.sub_clean_macro + b.sub_fiber - (a.sub_clean_macro + a.sub_fiber);
+  })
+  .slice(0, 3);
+
+const rewardsGroups: PodiumGroup[] = [
+  {
+    id: 'rew-clean-bulk',
+    title: 'Clean Bulk (Couronnes)',
+    subtitle: 'Score composite Clean Bulk sur les paliers fidélité',
+    accent: 'emerald',
+    icon: '🎯',
+    entries: rewardsCleanBulk.map((item) => ({
+      id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      cooking_method: item.cooking_method,
+      is_fried: item.is_fried,
+      nutri_grade: item.nutri_grade,
+      metaLine: `${item.tier} pts · ${item.effective_price.toFixed(2)} €`,
+      macroLine: `${item.protein_g.toFixed(1)}g prot · ${item.fiber_g.toFixed(1)}g fib`,
+      valueText: item.score_clean_bulk.toFixed(1),
+      unitText: '/100',
+    })),
+  },
+  {
+    id: 'rew-prot-crown',
+    title: 'Protéines / Couronne',
+    subtitle: 'Grammes de protéines obtenus par point dépensé',
+    accent: 'sky',
+    icon: '💪',
+    entries: rewardsProtPerCrown.map((item) => ({
+      id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      cooking_method: item.cooking_method,
+      is_fried: item.is_fried,
+      nutri_grade: item.nutri_grade,
+      metaLine: `${item.tier} pts · ${item.effective_price.toFixed(2)} €`,
+      macroLine: `${item.protein_g.toFixed(1)}g prot · ${item.fiber_g.toFixed(1)}g fib`,
+      valueText: item.protein_per_crown.toFixed(3),
+      unitText: 'g/pt',
+    })),
+  },
+  {
+    id: 'rew-roi',
+    title: 'ROI Financier Effectif',
+    subtitle: 'Valeur réelle économisée par couronne',
+    accent: 'amber',
+    icon: '👑',
+    entries: rewardsEffectiveRoi.map((item) => ({
+      id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      cooking_method: item.cooking_method,
+      is_fried: item.is_fried,
+      nutri_grade: item.nutri_grade,
+      metaLine: `${item.tier} pts · ${item.effective_price.toFixed(2)} €`,
+      macroLine: `${item.protein_g.toFixed(1)}g prot · ${item.fiber_g.toFixed(1)}g fib`,
+      valueText: (item.effective_euro_per_crown * 100).toFixed(2),
+      unitText: 'ct/pt',
+    })),
+  },
+  {
+    id: 'rew-health-macro',
+    title: 'Fibres & Qualité Macro',
+    subtitle: 'Index Santé, fibres & équilibre lipidique (≥ 15g prot)',
+    accent: 'lime',
+    icon: '🥗',
+    entries: rewardsFiberMacro.map((item) => ({
+      id: item.id,
+      name: item.name,
+      image_url: item.image_url,
+      cooking_method: item.cooking_method,
+      is_fried: item.is_fried,
+      nutri_grade: item.nutri_grade,
+      metaLine: `${item.tier} pts · Macro ${item.sub_clean_macro.toFixed(0)}`,
+      macroLine: `${item.protein_g.toFixed(1)}g prot · ${item.fiber_g.toFixed(1)}g fib`,
+      valueText: item.score_health.toFixed(1),
+      unitText: '/100',
+    })),
+  },
+];
+
+const renderGroups = [
+  { mode: 'catalog', groups: catalogGroups, hidden: false },
+  { mode: 'rewards', groups: rewardsGroups, hidden: true },
+] as const;
 ---
 
 <section class="rankings-section" id="palmares">
-  <div class="rankings-header">
-    <div class="section-badge">Excellence Stratégique</div>
-    <h2 class="section-title">Le Grand Palmarès Royal</h2>
-    <p class="section-desc">
-      Les récompenses qui dominent mathématiquement le catalogue selon vos critères prioritaires.
+  <div class="section-header">
+    <span class="section-eyebrow">ANALYSE MULTI-CRITÈRES · TOP 3 PAR AXE</span>
+    <h2 class="section-title">Palmarès Performance & Nutrition</h2>
+    <p class="section-desc" data-rankings-subtitle>
+      Classements calculés en direct sur la carte du restaurant et les récompenses couronnes.
     </p>
   </div>
 
-  <div class="profiles-grid">
-    <!-- Profil 1 : ROI Financier -->
-    <div class="profile-case case-gold">
-      <div class="case-header">
-        <div class="case-icon-box">💰</div>
-        <div>
-          <h3 class="case-title">ROI Financier Pur</h3>
-          <span class="case-subtitle">Valeur € sauvée par couronne</span>
-        </div>
-      </div>
-
-      <div class="podium-items">
-        {topFinancial.map((item, idx) => (
-          <div class={`podium-card rank-${idx + 1}`}>
-            <div class="podium-left">
-              <span class={`medal-pill medal-${idx + 1}`}>
-                {idx === 0 ? '👑 N°1' : idx === 1 ? 'N°2' : 'N°3'}
-              </span>
-              <div class="podium-thumb-wrap">
-                {item.image_url ? (
-                  <img src={item.image_url} alt={item.name} class="podium-thumb" />
-                ) : (
-                  <div class="thumb-placeholder">🍔</div>
-                )}
-              </div>
-              <div class="podium-details">
-                <span class="podium-name">{item.name}</span>
-                <span class="podium-meta">{item.tier} pts • {item.price_alone.toFixed(2)}&nbsp;€ en carte</span>
-              </div>
+  {renderGroups.map(({ mode, groups, hidden }) => (
+    <div
+      class="rankings-grid"
+      data-rankings-mode={mode}
+      hidden={hidden}
+    >
+      {groups.map((group) => (
+        <article class={`podium-panel accent-${group.accent}`}>
+          <header class="panel-head">
+            <div class="panel-icon" aria-hidden="true">{group.icon}</div>
+            <div class="panel-titles">
+              <h3 class="panel-title">{group.title}</h3>
+              <p class="panel-sub">{group.subtitle}</p>
             </div>
+          </header>
 
-            <div class="podium-right">
-              <span class="podium-value gold-val">
-                {(item.euro_per_crown_alone * 100).toFixed(1)} <span class="val-unit">ct/pt</span>
-              </span>
-            </div>
+          <div class="podium-list">
+            {group.entries.map((entry, idx) => {
+              const cooking = getCookingMeta(entry.cooking_method, entry.is_fried);
+              const gradeCls = getGradeClass(entry.nutri_grade);
+              return (
+                <div class={`podium-row rank-${idx + 1}`}>
+                  <div class="row-rank font-mono">#{idx + 1}</div>
+
+                  <div class="row-thumb">
+                    {entry.image_url ? (
+                      <img src={entry.image_url} alt={entry.name} loading="lazy" />
+                    ) : (
+                      <span aria-hidden="true">🍔</span>
+                    )}
+                  </div>
+
+                  <div class="row-body">
+                    <div class="row-name-line">
+                      <span class="row-name">{entry.name}</span>
+                    </div>
+                    <div class="row-badges">
+                      <span class={`cooking-badge ${cooking.cls}`}>{cooking.label}</span>
+                      <span class={`nutri-badge ${gradeCls}`}>Nutri {entry.nutri_grade}</span>
+                    </div>
+                    <div class="row-meta font-mono">{entry.metaLine}</div>
+                    <div class="row-macros font-mono">{entry.macroLine}</div>
+                  </div>
+
+                  <div class="row-metric">
+                    <span class={`metric-val val-${group.accent} font-mono`}>
+                      {entry.valueText}
+                    </span>
+                    <span class="metric-unit font-mono">{entry.unitText}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        ))}
-      </div>
+        </article>
+      ))}
     </div>
-
-    <!-- Profil 2 : Protéines / Muscle -->
-    <div class="profile-case case-emerald">
-      <div class="case-header">
-        <div class="case-icon-box">💪</div>
-        <div>
-          <h3 class="case-title">Athlète & Hypertrophie</h3>
-          <span class="case-subtitle">Rendement en protéines / pt</span>
-        </div>
-      </div>
-
-      <div class="podium-items">
-        {topProtein.map((item, idx) => (
-          <div class={`podium-card rank-${idx + 1}`}>
-            <div class="podium-left">
-              <span class={`medal-pill medal-${idx + 1}`}>
-                {idx === 0 ? '👑 N°1' : idx === 1 ? 'N°2' : 'N°3'}
-              </span>
-              <div class="podium-thumb-wrap">
-                {item.image_url ? (
-                  <img src={item.image_url} alt={item.name} class="podium-thumb" />
-                ) : (
-                  <div class="thumb-placeholder">🍗</div>
-                )}
-              </div>
-              <div class="podium-details">
-                <span class="podium-name">{item.name}</span>
-                <span class="podium-meta">{item.tier} pts • {item.protein_g}g protéines</span>
-              </div>
-            </div>
-
-            <div class="podium-right">
-              <span class="podium-value emerald-val">
-                {item.protein_per_crown.toFixed(3)} <span class="val-unit">g/pt</span>
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-
-    <!-- Profil 3 : Énergie & Bulk -->
-    <div class="profile-case case-flame">
-      <div class="case-header">
-        <div class="case-icon-box">🔥</div>
-        <div>
-          <h3 class="case-title">Masse & Énergie Max</h3>
-          <span class="case-subtitle">Densité calorique par point</span>
-        </div>
-      </div>
-
-      <div class="podium-items">
-        {topEnergy.map((item, idx) => (
-          <div class={`podium-card rank-${idx + 1}`}>
-            <div class="podium-left">
-              <span class={`medal-pill medal-${idx + 1}`}>
-                {idx === 0 ? '👑 N°1' : idx === 1 ? 'N°2' : 'N°3'}
-              </span>
-              <div class="podium-thumb-wrap">
-                {item.image_url ? (
-                  <img src={item.image_url} alt={item.name} class="podium-thumb" />
-                ) : (
-                  <div class="thumb-placeholder">🔥</div>
-                )}
-              </div>
-              <div class="podium-details">
-                <span class="podium-name">{item.name}</span>
-                <span class="podium-meta">{item.tier} pts • {item.kcal} kcal</span>
-              </div>
-            </div>
-
-            <div class="podium-right">
-              <span class="podium-value flame-val">
-                {item.kcal_per_crown.toFixed(1)} <span class="val-unit">kcal/pt</span>
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-
-    <!-- Profil 4 : Multi-Nutriments & Fibres -->
-    <div class="profile-case case-sapphire">
-      <div class="case-header">
-        <div class="case-icon-box">🥗</div>
-        <div>
-          <h3 class="case-title">Multi-Nutriments & Fibres</h3>
-          <span class="case-subtitle">Index Santé Découplé & Prébiotiques</span>
-        </div>
-      </div>
-
-      <div class="podium-items">
-        {topHealth.map((item, idx) => (
-          <div class={`podium-card rank-${idx + 1}`}>
-            <div class="podium-left">
-              <span class={`medal-pill medal-${idx + 1}`}>
-                {idx === 0 ? '👑 N°1' : idx === 1 ? 'N°2' : 'N°3'}
-              </span>
-              <div class="podium-thumb-wrap">
-                {item.image_url ? (
-                  <img src={item.image_url} alt={item.name} class="podium-thumb" />
-                ) : (
-                  <div class="thumb-placeholder">🥗</div>
-                )}
-              </div>
-              <div class="podium-details">
-                <span class="podium-name">{item.name}</span>
-                <span class="podium-meta">{item.tier} pts • Grade {item.nutri_grade} • {item.fiber_g}g fibres • {item.protein_g}g prot</span>
-              </div>
-            </div>
-
-            <div class="podium-right">
-              <span class="podium-value sapphire-val">
-                {item.health_ratio.toFixed(2)} <span class="val-unit">ratio</span>
-              </span>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  </div>
+  ))}
 </section>
+
+<script>
+  import type { AppMode } from '../types';
+
+  const initTopRankingsMode = () => {
+    const panels = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-rankings-mode]')
+    );
+    if (!panels.length) return;
+
+    const syncRankings = (mode: AppMode) => {
+      panels.forEach((panel) => {
+        const isMatch = panel.dataset.rankingsMode === mode;
+        panel.hidden = !isMatch;
+      });
+    };
+
+    const initialMode: AppMode = window.__BK_MODE__ === 'rewards' ? 'rewards' : 'catalog';
+    syncRankings(initialMode);
+
+    window.addEventListener('bk:modechange', (event: Event) => {
+      const customEvent = event as CustomEvent<{ mode?: AppMode }>;
+      const mode = customEvent.detail?.mode;
+      if (mode === 'catalog' || mode === 'rewards') {
+        syncRankings(mode);
+      }
+    });
+  };
+
+  initTopRankingsMode();
+</script>
 
 <style>
   .rankings-section {
-    margin: 4rem 0 3rem;
+    margin: 2.5rem 0 3rem;
   }
 
-  .rankings-header {
-    text-align: center;
-    max-width: 700px;
-    margin: 0 auto 2.5rem;
-  }
-
-  .section-badge {
-    display: inline-block;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--gold-400);
-    margin-bottom: 0.5rem;
-  }
-
-  .section-title {
-    font-size: clamp(1.8rem, 3.5vw, 2.5rem);
-    color: var(--cream-100);
-    margin-bottom: 0.6rem;
-  }
-
-  .section-desc {
-    font-size: 0.95rem;
-    color: var(--cream-400);
-    line-height: 1.6;
-  }
-
-  /* Grid of 4 Cases */
-  .profiles-grid {
+  .rankings-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
   }
 
-  .profile-case {
-    background: linear-gradient(165deg, rgba(24, 19, 15, 0.85) 0%, rgba(13, 10, 8, 0.95) 100%);
+  .podium-panel {
+    background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    padding: 1.5rem;
+    padding: 1.25rem;
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1rem;
     box-shadow: var(--shadow-card);
-    position: relative;
-    overflow: hidden;
-    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
   }
 
-  .profile-case:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-card-hover);
+  .accent-emerald {
+    border-top: 2px solid var(--emerald-500);
+  }
+  .accent-sky {
+    border-top: 2px solid var(--sky-400);
+  }
+  .accent-lime {
+    border-top: 2px solid var(--green-500);
+  }
+  .accent-amber {
+    border-top: 2px solid var(--amber-500);
   }
 
-  .case-gold {
-    border-top: 3px solid var(--gold-400);
-  }
-  .case-emerald {
-    border-top: 3px solid var(--emerald-400);
-  }
-  .case-flame {
-    border-top: 3px solid var(--flame-500);
-  }
-  .case-sapphire {
-    border-top: 3px solid var(--sapphire-400);
-  }
-
-  .case-header {
+  .panel-head {
     display: flex;
-    align-items: center;
-    gap: 0.85rem;
+    align-items: flex-start;
+    gap: 0.75rem;
   }
 
-  .case-icon-box {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.05);
+  .panel-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface-elevated);
     border: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.4rem;
-  }
-
-  .case-title {
     font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--cream-100);
+    flex-shrink: 0;
   }
 
-  .case-subtitle {
-    font-size: 0.75rem;
-    color: var(--cream-400);
-  }
-
-  .podium-items {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .podium-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    padding: 0.75rem 0.9rem;
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid var(--border-subtle);
-    transition: all 0.2s ease;
-  }
-
-  .podium-card:hover {
-    background: rgba(255, 255, 255, 0.05);
-    border-color: rgba(245, 158, 11, 0.3);
-  }
-
-  .podium-card.rank-1 {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), rgba(217, 119, 6, 0.03));
-    border-color: rgba(245, 158, 11, 0.35);
-  }
-
-  .podium-left {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
+  .panel-titles {
     min-width: 0;
   }
 
-  .medal-pill {
-    font-size: 0.65rem;
-    font-weight: 800;
-    padding: 0.2rem 0.45rem;
-    border-radius: 6px;
-    letter-spacing: 0.04em;
-    flex-shrink: 0;
+  .panel-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
   }
 
-  .medal-1 {
-    background: var(--gold-gradient);
-    color: #000;
-    box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
-  }
-  .medal-2 {
-    background: #94a3b8;
-    color: #000;
-  }
-  .medal-3 {
-    background: #b45309;
-    color: #fff;
+  .panel-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
   }
 
-  .podium-thumb-wrap {
-    width: 38px;
-    height: 38px;
-    border-radius: 8px;
-    background: rgba(0, 0, 0, 0.4);
+  .podium-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .podium-row {
+    display: grid;
+    grid-template-columns: auto 44px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-md);
+    background: rgba(30, 41, 59, 0.45);
+    border: 1px solid var(--border-subtle);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .podium-row:hover {
+    background: rgba(30, 41, 59, 0.78);
+    border-color: var(--border-strong);
+  }
+
+  .podium-row.rank-1 {
+    background: rgba(16, 185, 129, 0.06);
+    border-color: rgba(16, 185, 129, 0.28);
+  }
+
+  .row-rank {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    width: 1.5rem;
+    text-align: center;
+  }
+
+  .rank-1 .row-rank {
+    color: var(--emerald-400);
+  }
+
+  .row-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-deep);
+    border: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.06);
   }
 
-  .podium-thumb {
+  .row-thumb img {
     width: 100%;
     height: 100%;
     object-fit: contain;
   }
 
-  .thumb-placeholder {
-    font-size: 1.1rem;
-  }
-
-  .podium-details {
+  .row-body {
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
-    min-width: 0;
+    gap: 0.22rem;
   }
 
-  .podium-name {
-    font-size: 0.85rem;
+  .row-name {
+    font-size: 0.88rem;
     font-weight: 600;
-    color: var(--cream-100);
-    line-height: 1.25;
-  }
-
-  .podium-meta {
-    font-size: 0.72rem;
-    color: var(--cream-400);
-  }
-
-  .podium-right {
-    flex-shrink: 0;
-    text-align: right;
-  }
-
-  .podium-value {
-    font-family: var(--font-mono);
-    font-size: 1.05rem;
-    font-weight: 700;
+    color: var(--text-primary);
     display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .row-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .row-meta {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .row-macros {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+  }
+
+  .row-metric {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
     line-height: 1.1;
+    flex-shrink: 0;
   }
 
-  .val-unit {
-    font-size: 0.65rem;
-    font-weight: 500;
-    color: var(--cream-400);
+  .metric-val {
+    font-size: 1.1rem;
+    font-weight: 700;
   }
 
-  .gold-val {
-    color: var(--gold-400);
+  .metric-unit {
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    margin-top: 0.12rem;
   }
-  .emerald-val {
+
+  .val-emerald {
     color: var(--emerald-400);
   }
-  .flame-val {
-    color: var(--flame-400);
+  .val-sky {
+    color: var(--sky-400);
   }
-  .sapphire-val {
-    color: var(--sapphire-400);
+  .val-lime {
+    color: var(--lime-400);
+  }
+  .val-amber {
+    color: var(--amber-400);
+  }
+
+  @media (max-width: 960px) {
+    .rankings-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .podium-row {
+      grid-template-columns: auto 38px minmax(0, 1fr);
+      gap: 0.6rem;
+    }
+
+    .row-thumb {
+      width: 38px;
+      height: 38px;
+    }
+
+    .row-metric {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 0.35rem;
+      padding-top: 0.35rem;
+      border-top: 1px solid var(--border-subtle);
+    }
   }
 </style>

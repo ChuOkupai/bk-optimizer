@@ -6,359 +6,387 @@ interface Props {
 }
 
 const { tiers } = Astro.props;
+
+const maxAvgCtPerCrown = Math.max(...tiers.map((t) => t.avg_euro_per_crown * 100), 7);
+const topRoiTier = tiers.reduce((best, cur) =>
+  cur.avg_euro_per_crown > best.avg_euro_per_crown ? cur : best
+, tiers[0]);
+const topBulkTier = tiers.reduce((best, cur) =>
+  cur.avg_clean_bulk > best.avg_clean_bulk ? cur : best
+, tiers[0]);
+const lowestRoiTier = tiers.reduce((low, cur) =>
+  cur.avg_euro_per_crown < low.avg_euro_per_crown ? cur : low
+, tiers[0]);
 ---
 
-<section class="tiers-section" id="paliers">
-  <div class="tiers-header">
-    <div class="section-badge">Analyse par Coffre</div>
-    <h2 class="section-title">Les 7 Paliers de la Couronne</h2>
+<section
+  class="tiers-section"
+  id="paliers"
+  data-mode-section="rewards"
+  hidden
+>
+  <div class="section-header">
+    <span class="section-eyebrow">ANALYSE DES 7 PALIERS FIDÉLITÉ</span>
+    <h2 class="section-title">Performance Moyenne &amp; Têtes de Série par Palier</h2>
     <p class="section-desc">
-      Tous les paliers ne se valent pas. Cliquez sur un coffre pour filtrer instantanément l'explorateur ci-dessous.
+      Comparez le rendement financier, protéique et Clean Bulk des 7 paliers. Cliquez sur un palier pour filtrer l'explorateur ci-dessous.
     </p>
   </div>
 
   <div class="tiers-grid">
     {tiers.map((t) => {
-      const isStarTier = t.tier === 40 || t.tier === 240;
-      const isPoorTier = t.tier === 120;
+      const avgCt = t.avg_euro_per_crown * 100;
+      const barPct = Math.min(100, (avgCt / maxAvgCtPerCrown) * 100);
+      const isTopRoi = t.tier === topRoiTier?.tier;
+      const isTopBulk = t.tier === topBulkTier?.tier;
+      const isLowRoi = t.tier === lowestRoiTier?.tier;
+
       return (
-        <div 
-          class={`tier-coffer ${isStarTier ? 'coffer-star' : ''} ${isPoorTier ? 'coffer-low' : ''}`}
+        <button
+          type="button"
+          class={`tier-card ${isTopRoi || isTopBulk ? 'tier-highlight' : ''} ${isLowRoi ? 'tier-low' : ''}`}
           data-tier-click={t.tier}
         >
-          <!-- Coffer Header -->
-          <div class="coffer-top">
-            <span class="coffer-badge">{t.tier} pts</span>
-            {isStarTier && <span class="coffer-star-tag">⭐ Pépite ROI</span>}
-            {isPoorTier && <span class="coffer-low-tag">⚠️ Faible ROI</span>}
+          <div class="tier-head">
+            <span class="tier-pts-badge font-mono">{t.tier} pts</span>
+            {isTopRoi && <span class="tier-tag tag-amber">Top ROI €</span>}
+            {!isTopRoi && isTopBulk && <span class="tier-tag tag-emerald">Top Clean Bulk</span>}
+            {isLowRoi && <span class="tier-tag tag-rose">ROI faible</span>}
           </div>
 
-          <div class="coffer-title-wrap">
-            <h3 class="coffer-title">{t.title}</h3>
-            <span class="coffer-count">{t.item_count} références</span>
+          <div class="tier-title-row">
+            <h3 class="tier-title">{t.title}</h3>
+            <span class="tier-count font-mono">{t.item_count} réf.</span>
           </div>
 
-          <!-- Micro Stats Gauge -->
-          <div class="coffer-metrics">
-            <div class="metric-row">
-              <span class="m-lbl">Rendement Moyen :</span>
-              <span class="m-val m-roi">{(t.avg_euro_per_crown * 100).toFixed(2)} ct/pt</span>
+          <div class="tier-kpis">
+            <div class="kpi-line">
+              <span class="kpi-lbl">ROI moyen</span>
+              <span class="kpi-val text-price font-mono">{avgCt.toFixed(2)} ct/pt</span>
+            </div>
+            <div class="kpi-bar-track" aria-hidden="true">
+              <div class="kpi-bar-fill" style={`width: ${barPct.toFixed(1)}%`}></div>
             </div>
 
-            <div class="roi-bar-bg">
-              <div 
-                class="roi-bar-fill" 
-                style={`width: ${Math.min(100, ((t.avg_euro_per_crown * 100) / 7) * 100)}%`}
-              ></div>
-            </div>
-
-            <div class="metric-grid-2">
-              <div class="mini-m">
-                <span class="mini-lbl">Valeur 1€</span>
-                <span class="mini-val">{t.avg_crowns_per_euro} pts</span>
+            <div class="kpi-pair">
+              <div class="kpi-cell">
+                <span class="cell-lbl">Prot / pt moy.</span>
+                <span class="cell-val text-protein font-mono">{t.avg_protein_per_crown.toFixed(3)} g</span>
               </div>
-              <div class="mini-m">
-                <span class="mini-lbl">Prot / pt</span>
-                <span class="mini-val">{t.avg_protein_per_crown} g</span>
+              <div class="kpi-cell">
+                <span class="cell-lbl">Clean Bulk moy.</span>
+                <span class="cell-val text-data font-mono">{t.avg_clean_bulk.toFixed(1)} /100</span>
               </div>
             </div>
           </div>
 
-          <!-- Best Item In Tier -->
-          <div class="coffer-champion">
-            <span class="champ-label">Tête de Série :</span>
-            <div class="champ-box">
-              <span class="champ-name">{t.best_financial_item.name}</span>
-              <span class="champ-price">{t.best_financial_item.value.toFixed(2)}&nbsp;€</span>
+          <div class="tier-leaders">
+            <div class="leader-row">
+              <span class="leader-tag tag-bulk">Clean Bulk</span>
+              <span class="leader-name">{t.best_clean_bulk_item.name}</span>
+              <span class="leader-stat text-protein font-mono">
+                {t.best_clean_bulk_item.score.toFixed(1)} · {t.best_clean_bulk_item.protein_g.toFixed(0)}g
+              </span>
+            </div>
+
+            <div class="leader-row">
+              <span class="leader-tag tag-fin">Top ROI €</span>
+              <span class="leader-name">{t.best_financial_item.name}</span>
+              <span class="leader-stat text-price font-mono">
+                {t.best_financial_item.value.toFixed(2)} € ({t.best_financial_item.ct_per_crown.toFixed(2)} ct)
+              </span>
             </div>
           </div>
 
-          <button class="coffer-action-btn" data-filter-tier={t.tier}>
-            <span>Explorer ce palier</span>
-            <span class="btn-arrow">→</span>
-          </button>
-        </div>
+          <div class="tier-cta">
+            <span>Filtrer palier {t.tier} pts</span>
+            <span class="cta-arrow" aria-hidden="true">→</span>
+          </div>
+        </button>
       );
     })}
   </div>
 </section>
 
 <script>
-  // Link tier click directly to interactive explorer filter
-  const tierCards = document.querySelectorAll('.tier-coffer');
-  tierCards.forEach(card => {
-    card.addEventListener('click', () => {
-      const tier = card.getAttribute('data-tier-click');
-      if (tier) {
-        const targetPill = document.querySelector(`#tierFilters button[data-tier="${tier}"]`) as HTMLButtonElement;
-        if (targetPill) {
-          targetPill.click();
-          const explorer = document.getElementById('explorateur');
-          if (explorer) {
-            explorer.scrollIntoView({ behavior: 'smooth' });
-          }
-        }
+  import type { AppMode } from '../types';
+
+  const initTierSummarySection = () => {
+    const section = document.querySelector<HTMLElement>('#paliers[data-mode-section="rewards"]');
+    if (!section) return;
+
+    const syncVisibility = (mode: AppMode) => {
+      section.hidden = mode !== 'rewards';
+    };
+
+    const initialMode: AppMode = window.__BK_MODE__ === 'rewards' ? 'rewards' : 'catalog';
+    syncVisibility(initialMode);
+
+    window.addEventListener('bk:modechange', (event: Event) => {
+      const customEvent = event as CustomEvent<{ mode?: AppMode }>;
+      const mode = customEvent.detail?.mode;
+      if (mode === 'catalog' || mode === 'rewards') {
+        syncVisibility(mode);
       }
     });
-  });
+
+    const cards = section.querySelectorAll<HTMLButtonElement>('[data-tier-click]');
+    cards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const tierRaw = card.dataset.tierClick;
+        if (!tierRaw) return;
+
+        const targetPill = document.querySelector<HTMLButtonElement>(
+          `#tierFilters button[data-tier="${tierRaw}"]`
+        );
+        if (targetPill) {
+          targetPill.click();
+        }
+
+        window.dispatchEvent(
+          new CustomEvent('bk:selecttier', { detail: { tier: Number(tierRaw) } })
+        );
+
+        const explorer = document.getElementById('explorateur');
+        if (explorer) {
+          explorer.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    });
+  };
+
+  initTierSummarySection();
 </script>
 
 <style>
   .tiers-section {
-    margin: 4.5rem 0 3rem;
+    margin: 3rem 0;
   }
 
-  .tiers-header {
-    text-align: center;
-    max-width: 700px;
-    margin: 0 auto 2.5rem;
-  }
-
-  .section-badge {
-    display: inline-block;
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--gold-400);
-    margin-bottom: 0.5rem;
-  }
-
-  .section-title {
-    font-size: clamp(1.8rem, 3.5vw, 2.5rem);
-    color: var(--cream-100);
-    margin-bottom: 0.6rem;
-  }
-
-  .section-desc {
-    font-size: 0.95rem;
-    color: var(--cream-400);
-    line-height: 1.6;
-  }
-
-  /* Coffers Grid */
   .tiers-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 1rem;
   }
 
-  .tier-coffer {
-    background: linear-gradient(170deg, rgba(24, 19, 15, 0.85) 0%, rgba(13, 10, 8, 0.95) 100%);
+  .tier-card {
+    text-align: left;
+    background: var(--bg-surface);
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    padding: 1.5rem;
+    border-radius: var(--radius-lg);
+    padding: 1.15rem;
     display: flex;
     flex-direction: column;
-    gap: 1.15rem;
-    cursor: pointer;
-    position: relative;
+    gap: 0.85rem;
     box-shadow: var(--shadow-card);
-    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    transition: border-color 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
   }
 
-  .tier-coffer:hover {
-    transform: translateY(-4px);
-    border-color: rgba(245, 158, 11, 0.4);
-    box-shadow: var(--shadow-card-hover);
+  .tier-card:hover {
+    transform: translateY(-2px);
+    background: var(--bg-card-hover);
+    border-color: var(--border-active);
   }
 
-  .coffer-star {
-    border-color: rgba(245, 158, 11, 0.45);
-    background: linear-gradient(170deg, rgba(38, 28, 18, 0.9) 0%, rgba(18, 14, 11, 0.98) 100%);
-    box-shadow: 0 10px 30px -5px rgba(245, 158, 11, 0.2);
+  .tier-highlight {
+    border-color: rgba(16, 185, 129, 0.35);
   }
 
-  .coffer-low {
-    border-color: rgba(255, 255, 255, 0.08);
-    opacity: 0.92;
+  .tier-low {
+    border-color: rgba(244, 63, 94, 0.25);
   }
 
-  .coffer-top {
+  .tier-head {
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 
-  .coffer-badge {
-    background: var(--gold-gradient);
-    color: #000;
-    font-size: 0.82rem;
-    font-weight: 800;
-    font-family: var(--font-mono);
-    padding: 0.25rem 0.65rem;
+  .tier-pts-badge {
+    padding: 0.22rem 0.6rem;
     border-radius: var(--radius-full);
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
-  }
-
-  .coffer-star-tag {
-    font-size: 0.72rem;
-    font-weight: 800;
-    color: var(--gold-300);
-    background: rgba(245, 158, 11, 0.12);
-    border: 1px solid rgba(245, 158, 11, 0.3);
-    padding: 0.2rem 0.5rem;
-    border-radius: var(--radius-full);
-  }
-
-  .coffer-low-tag {
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: var(--cream-400);
-    background: rgba(255, 255, 255, 0.05);
-    padding: 0.2rem 0.5rem;
-    border-radius: var(--radius-full);
-  }
-
-  .coffer-title-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-  }
-
-  .coffer-title {
-    font-size: 1.2rem;
-    color: var(--cream-100);
-  }
-
-  .coffer-count {
+    background: rgba(245, 158, 11, 0.14);
+    border: 1px solid var(--border-amber);
+    color: var(--amber-400);
     font-size: 0.78rem;
-    color: var(--cream-400);
-  }
-
-  /* Metrics */
-  .coffer-metrics {
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid var(--border-subtle);
-    border-radius: 10px;
-    padding: 0.9rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .metric-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.85rem;
-  }
-
-  .m-lbl {
-    color: var(--cream-300);
-  }
-
-  .m-val {
-    font-family: var(--font-mono);
     font-weight: 700;
   }
 
-  .m-roi {
-    color: var(--gold-400);
-  }
-
-  .roi-bar-bg {
-    width: 100%;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .roi-bar-fill {
-    height: 100%;
-    background: var(--gold-gradient);
-    border-radius: 2px;
-  }
-
-  .metric-grid-2 {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem;
-    padding-top: 0.35rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .mini-m {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .mini-lbl {
+  .tier-tag {
+    padding: 0.18rem 0.5rem;
+    border-radius: var(--radius-xs);
     font-size: 0.68rem;
+    font-weight: 700;
+    border: 1px solid transparent;
+  }
+
+  .tag-amber {
+    background: rgba(245, 158, 11, 0.12);
+    color: var(--amber-400);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .tag-emerald {
+    background: rgba(16, 185, 129, 0.12);
+    color: var(--emerald-400);
+    border-color: rgba(16, 185, 129, 0.3);
+  }
+
+  .tag-rose {
+    background: rgba(244, 63, 94, 0.12);
+    color: var(--rose-400);
+    border-color: rgba(244, 63, 94, 0.3);
+  }
+
+  .tier-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .tier-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .tier-count {
+    font-size: 0.74rem;
     color: var(--text-muted);
   }
 
-  .mini-val {
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--cream-200);
-  }
-
-  /* Champion */
-  .coffer-champion {
+  .tier-kpis {
+    background: var(--bg-deep);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 0.75rem;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
   }
 
-  .champ-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--cream-400);
-  }
-
-  .champ-box {
+  .kpi-line {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    padding: 0.45rem 0.75rem;
-    font-size: 0.82rem;
+    justify-content: space-between;
+    font-size: 0.8rem;
   }
 
-  .champ-name {
-    color: var(--cream-100);
+  .kpi-lbl {
+    color: var(--text-muted);
+  }
+
+  .kpi-val {
+    font-weight: 700;
+  }
+
+  .kpi-bar-track {
+    width: 100%;
+    height: 4px;
+    background: rgba(148, 163, 184, 0.14);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+  }
+
+  .kpi-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--emerald-500), var(--amber-500));
+    border-radius: var(--radius-full);
+  }
+
+  .kpi-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .kpi-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .cell-lbl {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+  }
+
+  .cell-val {
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .tier-leaders {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex-grow: 1;
+  }
+
+  .leader-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.55rem;
+    background: rgba(30, 41, 59, 0.42);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-xs);
+    font-size: 0.74rem;
+  }
+
+  .leader-tag {
+    font-size: 0.64rem;
+    font-weight: 700;
+    padding: 0.12rem 0.38rem;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .tag-bulk {
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--emerald-400);
+  }
+
+  .tag-fin {
+    background: rgba(245, 158, 11, 0.14);
+    color: var(--amber-400);
+  }
+
+  .leader-name {
+    color: var(--text-primary);
     font-weight: 600;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    padding-right: 0.5rem;
   }
 
-  .champ-price {
-    font-family: var(--font-mono);
-    color: var(--emerald-400);
-    font-weight: 700;
-    flex-shrink: 0;
+  .leader-stat {
+    font-size: 0.7rem;
+    font-weight: 600;
+    white-space: nowrap;
   }
 
-  .coffer-action-btn {
+  .tier-cta {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    padding-top: 0.6rem;
+    border-top: 1px solid var(--border-subtle);
     font-size: 0.78rem;
     font-weight: 600;
-    color: var(--gold-400);
-    padding: 0.5rem 0.2rem 0;
-    border-top: 1px solid var(--border-subtle);
-    transition: color 0.2s;
+    color: var(--sky-400);
   }
 
-  .tier-coffer:hover .coffer-action-btn {
-    color: var(--gold-300);
+  .cta-arrow {
+    transition: transform 0.15s ease;
   }
 
-  .btn-arrow {
-    transition: transform 0.2s;
-  }
-
-  .tier-coffer:hover .btn-arrow {
-    transform: translateX(4px);
+  .tier-card:hover .cta-arrow {
+    transform: translateX(3px);
   }
 </style>

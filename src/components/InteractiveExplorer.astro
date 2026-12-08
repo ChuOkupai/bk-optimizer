@@ -1,1698 +1,2815 @@
 ---
-import type { RewardItem } from '../types';
+import type { CatalogItem, RewardItem } from '../types';
+import catalogFallback from '../data/catalog.json';
+import rewardsFallback from '../data/rewards.json';
 
 interface Props {
-  rewards: RewardItem[];
+  catalog?: CatalogItem[];
+  rewards?: RewardItem[];
 }
 
-const { rewards } = Astro.props;
+const {
+  catalog = catalogFallback as CatalogItem[],
+  rewards = rewardsFallback as RewardItem[],
+} = Astro.props;
 ---
 
 <section class="explorer-section" id="explorateur">
-  <!-- Section Header -->
-  <div class="explorer-header">
-    <div class="section-badge">Catalogue Exhaustif</div>
-    <h2 class="explorer-title">L’Atelier d’Exploration & Optimisation</h2>
-    <p class="explorer-subtitle">
-      Inspectez, triez et comparez les 72 récompenses du programme de fidélité avec leurs métriques officielles en temps réel.
-    </p>
+  <!-- Header -->
+  <div class="exp-header">
+    <div class="exp-header-left">
+      <span class="exp-badge">Explorateur Data & Nutrition</span>
+      <h2 class="exp-title">Catalogue Complet & Scoring en Direct</h2>
+      <p class="exp-subtitle">
+        Toutes les références visibles sans exclusion automatique. Ajustez la pondération Clean Bulk et comparez jusqu’à 3 produits côte à côte.
+      </p>
+    </div>
+
+    <!-- Mode Switch synced with bk:modechange -->
+    <div class="exp-mode-switch" role="tablist" aria-label="Source de données">
+      <button type="button" class="exp-mode-btn active" data-exp-mode="catalog" id="expModeCatalog">
+        <span>💶</span>
+        <span>Carte K0702 (€)</span>
+        <span class="exp-mode-cnt font-mono">{catalog.length}</span>
+      </button>
+      <button type="button" class="exp-mode-btn" data-exp-mode="rewards" id="expModeRewards">
+        <span>👑</span>
+        <span>Récompenses Fidélité (👑)</span>
+        <span class="exp-mode-cnt font-mono">{rewards.length}</span>
+      </button>
+    </div>
   </div>
 
-  <!-- Luxury Floating Control Center -->
-  <div class="control-center">
-    <!-- Search Bar & Counter -->
-    <div class="search-row">
-      <div class="search-input-wrap">
-        <span class="search-icon">🔍</span>
-        <input 
-          type="text" 
-          id="searchInput" 
-          placeholder="Rechercher un produit (ex: Whopper, King Fries, Master, Nugget, Glace...)" 
-          autocomplete="off"
-        />
-        <button id="clearSearch" class="clear-btn" title="Effacer la recherche">✕</button>
+  <!-- Live Weighting Sliders Panel -->
+  <div class="weights-panel" id="weightsPanel">
+    <div class="weights-header">
+      <div class="weights-title-wrap">
+        <span class="weights-icon">🎛️</span>
+        <div>
+          <h3 class="weights-title">Pondération en Direct — Score Clean Bulk</h3>
+          <p class="weights-sub" id="weightsSummaryText">
+            35% Prot/Coût · 25% Densité · 15% Fibres · 25% Macros Clean · 100% Cuisson
+          </p>
+        </div>
       </div>
 
-      <div class="results-badge" id="resultsCount">
-        <span class="badge-num">{rewards.length}</span>
-        <span class="badge-txt">produits affichés</span>
+      <div class="weights-actions">
+        <div class="weight-presets" id="weightPresets">
+          <button type="button" class="wp-btn active" data-preset="default">⚖️ Clean Bulk (Défaut)</button>
+          <button type="button" class="wp-btn" data-preset="protein">💪 Protéines Max</button>
+          <button type="button" class="wp-btn" data-preset="fiber">🌾 Fibres & Clean</button>
+          <button type="button" class="wp-btn" data-preset="cheap">💸 Prix Mini</button>
+        </div>
+        <button type="button" class="weights-toggle-btn" id="weightsToggleBtn" aria-expanded="true">
+          Replier ▲
+        </button>
       </div>
     </div>
 
-    <!-- Filter Controls Bar -->
-    <div class="filters-bar">
-      <!-- Tier Filter Pills -->
-      <div class="filter-group">
-        <span class="filter-label">Paliers :</span>
-        <div class="pill-group" id="tierFilters">
-          <button class="filter-pill active" data-tier="all">Tous</button>
-          <button class="filter-pill" data-tier="40">40 pts</button>
-          <button class="filter-pill" data-tier="80">80 pts</button>
-          <button class="filter-pill" data-tier="120">120 pts</button>
-          <button class="filter-pill" data-tier="135">135 pts</button>
-          <button class="filter-pill" data-tier="150">150 pts</button>
-          <button class="filter-pill" data-tier="200">200 pts</button>
-          <button class="filter-pill" data-tier="240">240 pts</button>
+    <div class="weights-body" id="weightsBody">
+      <div class="weights-grid">
+        <div class="w-slider-card">
+          <div class="w-head">
+            <label for="wProtCost">Protéines / Coût</label>
+            <span class="w-val font-mono" id="valProtCost">35%</span>
+          </div>
+          <input type="range" id="wProtCost" min="0" max="100" step="5" value="35" class="w-range w-sky" />
+        </div>
+
+        <div class="w-slider-card">
+          <div class="w-head">
+            <label for="wProtQual">Densité & Dose Protéines</label>
+            <span class="w-val font-mono" id="valProtQual">25%</span>
+          </div>
+          <input type="range" id="wProtQual" min="0" max="100" step="5" value="25" class="w-range w-emerald" />
+        </div>
+
+        <div class="w-slider-card">
+          <div class="w-head">
+            <label for="wFiber">Fibres</label>
+            <span class="w-val font-mono" id="valFiber">15%</span>
+          </div>
+          <input type="range" id="wFiber" min="0" max="100" step="5" value="15" class="w-range w-emerald" />
+        </div>
+
+        <div class="w-slider-card">
+          <div class="w-head">
+            <label for="wCleanMacro">Propreté Macros</label>
+            <span class="w-val font-mono" id="valCleanMacro">25%</span>
+          </div>
+          <input type="range" id="wCleanMacro" min="0" max="100" step="5" value="25" class="w-range w-sky" />
+        </div>
+
+        <div class="w-slider-card">
+          <div class="w-head">
+            <label for="wCooking">Impact Cuisson (+15 / -25)</label>
+            <span class="w-val font-mono" id="valCooking">100%</span>
+          </div>
+          <input type="range" id="wCooking" min="0" max="150" step="10" value="100" class="w-range w-amber" />
         </div>
       </div>
+    </div>
+  </div>
 
-      <!-- Type Filter Pills -->
-      <div class="filter-group">
-        <span class="filter-label">Type :</span>
-        <div class="pill-group" id="typeFilters">
-          <button class="filter-pill active" data-type="all">Tous</button>
-          <button class="filter-pill" data-type="PRODUCT">Solo & Snacks</button>
-          <button class="filter-pill" data-type="MENU">Menus Complets</button>
-        </div>
+  <!-- Control Center (Search, Filters, Sort, View Switch) -->
+  <div class="control-center">
+    <div class="cc-top-row">
+      <div class="search-box">
+        <span class="search-ico">🔍</span>
+        <input
+          type="text"
+          id="expSearchInput"
+          placeholder="Rechercher un produit (ex: Double Whopper, Big King, Master, Poulet, Salade...)"
+          autocomplete="off"
+        />
+        <button type="button" id="expClearSearch" class="clear-search-btn" title="Effacer">✕</button>
       </div>
 
-      <!-- Sorting & View Switcher -->
-      <div class="sort-and-view">
-        <div class="sort-wrap">
-          <label for="sortSelect">Trier :</label>
-          <select id="sortSelect" class="custom-select">
-            <option value="composite">⚖️ Score Global Équilibré</option>
-            <option value="financial">💰 ROI Financier (€ / pt)</option>
-            <option value="protein">💪 Protéines / point</option>
-            <option value="fiber">🌾 Fibres Végétales / pt</option>
-            <option value="health">🥗 Index Multi-Nutriments</option>
-            <option value="least_sat">🛡️ Moins de Gras Saturé / pt</option>
-            <option value="least_salt">🧂 Moins de Sel / pt</option>
-            <option value="least_sugar">🍃 Moins de Sucres / pt</option>
-            <option value="energy">🔥 Calories / point</option>
-            <option value="price">🏷️ Valeur en Carte (€)</option>
-            <option value="points">👑 Coût en Couronnes</option>
+      <div class="cc-right-tools">
+        <div class="results-pill font-mono" id="expResultsBadge">
+          <span id="expResultsCount">{catalog.length}</span>
+          <span id="expResultsLabel">produits affichés</span>
+        </div>
+
+        <div class="sort-box">
+          <label for="expSortSelect">Trier :</label>
+          <select id="expSortSelect" class="exp-select">
+            <option value="clean_bulk">🎯 Score Clean Bulk (Personnalisé)</option>
+            <option value="prot_ratio" id="optProtRatio">⚡ Protéines / €</option>
+            <option value="protein_g">💪 Protéines totales (g)</option>
+            <option value="fiber_g">🌾 Fibres (g)</option>
+            <option value="value" id="optBestValue">💸 Meilleur prix (€)</option>
+            <option value="fat_to_prot">🛡️ Moins de gras / prot</option>
+            <option value="kcal">🔥 Calories (kcal)</option>
           </select>
         </div>
 
-        <div class="view-switch" id="viewSwitch">
-          <button class="view-btn active" id="btnViewGrid" title="Vue Cartes Artistiques">⊞ Cartes</button>
-          <button class="view-btn" id="btnViewTable" title="Vue Tableau Haute Précision">≡ Table</button>
+        <div class="view-toggle">
+          <button type="button" class="vt-btn active" id="expBtnGrid" title="Vue Cartes">⊞ Cartes</button>
+          <button type="button" class="vt-btn" id="expBtnTable" title="Vue Tableau Haute Densité">≡ Tableau</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Filter Rows -->
+    <div class="cc-filters-rows">
+      <!-- Categories -->
+      <div class="filter-line">
+        <span class="fl-label">Catégorie :</span>
+        <div class="fl-pills" id="expCategoryFilters">
+          <button type="button" class="f-pill active" data-cat="all">Tous</button>
+          <button type="button" class="f-pill" data-cat="Burgers Bœuf">Burgers Bœuf</button>
+          <button type="button" class="f-pill" data-cat="Burgers Poulet">Burgers Poulet</button>
+          <button type="button" class="f-pill" data-cat="Veggie & Fish">Veggie & Fish</button>
+          <button type="button" class="f-pill" data-cat="Wraps & Bowls">Wraps & Bowls</button>
+          <button type="button" class="f-pill is-hidden" data-cat="Menus" id="catMenusPill">Menus</button>
+          <button type="button" class="f-pill" data-cat="Snacks & Sides">Snacks & Sides</button>
+          <button type="button" class="f-pill" data-cat="Desserts & Boissons">Desserts & Boissons</button>
+        </div>
+      </div>
+
+      <!-- Cooking + Tiers -->
+      <div class="filter-line-split">
+        <div class="filter-line">
+          <span class="fl-label">Cuisson :</span>
+          <div class="fl-pills" id="expCookingFilters">
+            <button type="button" class="f-pill active" data-cook="all">Tous</button>
+            <button type="button" class="f-pill" data-cook="grilled">🔥 Grillé</button>
+            <button type="button" class="f-pill" data-cook="fried">🍟 Frit / Pané</button>
+            <button type="button" class="f-pill" data-cook="fresh">🥗 Frais</button>
+          </div>
+        </div>
+
+        <div class="filter-line is-hidden" id="expTierFilterGroup">
+          <span class="fl-label">Palier :</span>
+          <div class="fl-pills" id="expTierFilters">
+            <button type="button" class="f-pill active" data-tier="all">Tous</button>
+            <button type="button" class="f-pill" data-tier="40">40</button>
+            <button type="button" class="f-pill" data-tier="80">80</button>
+            <button type="button" class="f-pill" data-tier="120">120</button>
+            <button type="button" class="f-pill" data-tier="135">135</button>
+            <button type="button" class="f-pill" data-tier="150">150</button>
+            <button type="button" class="f-pill" data-tier="200">200</button>
+            <button type="button" class="f-pill" data-tier="240">240</button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Product Grid View -->
-  <div class="product-grid" id="productGrid">
-    {rewards.map((r) => (
-      <div
-        class="product-card"
-        data-id={r.id}
-        data-name={r.name.toLowerCase()}
-        data-tier={r.tier}
-        data-type={r.type}
-        data-score-composite={r.score_composite}
-        data-score-financial={r.score_financial}
-        data-score-protein={r.score_protein}
-        data-score-fiber={r.score_fiber}
-        data-score-energy={r.score_energy}
-        data-score-health={r.score_health}
-        data-sat-per-crown={r.saturates_per_crown}
-        data-salt-per-crown={r.salt_per_crown}
-        data-sugars-per-crown={r.sugars_per_crown}
-        data-fiber-per-crown={r.fiber_per_crown}
-        data-price={r.type === 'MENU' ? r.price_menu : r.price_alone}
-        data-points={r.tier}
-      >
-        <!-- Card Top Visual -->
-        <div class="card-visual-wrap">
-          <div class="product-halo"></div>
-          {r.image_url ? (
-            <img src={r.image_url} alt={r.name} loading="lazy" class="product-img" />
-          ) : (
-            <div class="card-img-placeholder">🍔</div>
-          )}
-          
-          <div class="floating-badges">
-            <span class="badge-crown">{r.tier} 👑</span>
-            <span class={`badge-grade grade-${r.nutri_grade.toLowerCase()}`}>Grade {r.nutri_grade}</span>
-            {r.type === 'MENU' && <span class="badge-menu-tag">MENU</span>}
-          </div>
-        </div>
+  <!-- Grid View -->
+  <div class="exp-grid" id="expProductGrid"></div>
 
-        <!-- Card Body -->
-        <div class="card-content">
-          <div class="card-category-row">
-            <span class="card-category">{r.tier_category}</span>
-            <span class="card-roi-pill">{(r.euro_per_crown_alone * 100).toFixed(1)} ct/pt</span>
-          </div>
-
-          <h3 class="card-title">{r.name}</h3>
-
-          <div class="card-pricing-row">
-            <div class="pricing-col">
-              <span class="p-label">{r.type === 'MENU' ? 'Menu Moyen' : 'Prix Unitaire'}</span>
-              <span class="p-amount">{(r.type === 'MENU' ? r.price_menu : r.price_alone).toFixed(2)}&nbsp;€</span>
-            </div>
-            {r.price_menu_ks > 0 && (
-              <div class="pricing-col text-right">
-                <span class="p-label">King Size (+0.95€)</span>
-                <span class="p-amount-ks">{r.price_menu_ks.toFixed(2)}&nbsp;€</span>
-              </div>
-            )}
-          </div>
-
-          <!-- Decoupled Macro & Nutrient Badges -->
-          <div class="card-macros">
-            <span class="macro-badge macro-kcal">{r.kcal} kcal</span>
-            <span class="macro-badge macro-prot">{r.protein_g}g prot</span>
-            <span class={`macro-badge macro-fiber ${r.good_fiber ? 'macro-highlight' : ''}`}>🌾 {r.fiber_g}g fib</span>
-            <span class={`macro-badge macro-sat ${r.high_sat ? 'macro-alert' : ''}`}>🛡️ {r.saturated_fats_g}g sat</span>
-            <span class={`macro-badge macro-sugar ${r.high_sugar ? 'macro-alert' : ''}`}>🍬 {r.sugars_g}g suc</span>
-            <span class={`macro-badge macro-salt ${r.high_salt ? 'macro-alert' : ''}`}>🧂 {r.salt_g}g sel</span>
-          </div>
-
-          <!-- Score Bar -->
-          <div class="card-score-box">
-            <div class="score-line">
-              <span class="score-title">Indice de Rentabilité</span>
-              <span class="score-number">{r.score_composite}<small>/100</small></span>
-            </div>
-            <div class="score-track">
-              <div class="score-progress" style={`width: ${r.score_composite}%`}></div>
-            </div>
-          </div>
-
-          <div class="card-footer-action">
-            <span class="inspect-txt">Inspecter les nutriments & arbitrage</span>
-            <span class="inspect-arrow">→</span>
-          </div>
-        </div>
-      </div>
-    ))}
-  </div>
-
-  <!-- High Precision Table View (Initially Hidden) -->
-  <div class="table-container" id="productTableWrap" style="display: none;">
-    <table class="precision-table" id="precisionTable">
-      <thead>
-        <tr>
-          <th>Produit</th>
-          <th class="text-center">Palier</th>
-          <th class="text-right">Prix Carte</th>
-          <th class="text-right">ROI Direct</th>
-          <th class="text-right">Calories</th>
-          <th class="text-right">Protéines</th>
-          <th class="text-right">Gras Sat.</th>
-          <th class="text-right">Sucres</th>
-          <th class="text-right">Sel</th>
-          <th class="text-right">Fibres</th>
-          <th class="text-center">Grade</th>
-          <th class="text-right">Score</th>
-        </tr>
-      </thead>
-      <tbody id="tableBody">
-        <!-- Rendered via JS -->
-      </tbody>
+  <!-- High-Density Table View -->
+  <div class="exp-table-wrap is-hidden" id="expTableWrap">
+    <table class="exp-table">
+      <thead id="expTableHead"></thead>
+      <tbody id="expTableBody"></tbody>
     </table>
   </div>
 
-  <!-- Luxury Detail Modal Dialog -->
-  <div class="modal-backdrop" id="detailModal">
-    <div class="modal-dialog">
-      <button class="modal-close-btn" id="modalClose" aria-label="Fermer la boîte de dialogue">&times;</button>
-      <div id="modalDynamicBody" class="modal-body">
-        <!-- Injected on demand via JS -->
+  <!-- Empty State -->
+  <div class="exp-empty is-hidden" id="expEmptyState">
+    <span>Aucun produit ne correspond à vos filtres actuels.</span>
+    <button type="button" class="reset-filters-btn" id="expResetBtn">Réinitialiser les filtres</button>
+  </div>
+
+  <!-- Floating Compare Dock -->
+  <div class="compare-dock is-hidden" id="compareDock" role="region" aria-label="Comparateur de produits">
+    <div class="compare-dock-inner">
+      <div class="compare-slots" id="compareSlots"></div>
+      <div class="compare-actions">
+        <button type="button" class="cmp-clear-btn" id="compareClearBtn">Vider</button>
+        <button type="button" class="cmp-launch-btn" id="compareLaunchBtn" disabled>
+          Comparer (0)
+        </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Product Detail Modal -->
+  <div class="exp-modal-backdrop" id="detailModal" aria-hidden="true">
+    <div class="exp-modal-dialog detail-dialog">
+      <button type="button" class="exp-modal-close" id="detailModalClose" aria-label="Fermer">✕</button>
+      <div id="detailModalBody" class="exp-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Side-by-Side Compare Modal -->
+  <div class="exp-modal-backdrop" id="compareModal" aria-hidden="true">
+    <div class="exp-modal-dialog compare-dialog">
+      <button type="button" class="exp-modal-close" id="compareModalClose" aria-label="Fermer">✕</button>
+      <div id="compareModalBody" class="exp-modal-body"></div>
     </div>
   </div>
 </section>
 
-<!-- Client Script for Filtering, Sorting, Table View & Modal -->
+<!-- Fallback global data injection if MealBuilder is not mounted -->
+<script is:inline define:vars={{ fallbackCatalog: catalog, fallbackRewards: rewards }}>
+  if (!window.__CATALOG_DATA__) window.__CATALOG_DATA__ = fallbackCatalog;
+  if (!window.__REWARDS_DATA__) window.__REWARDS_DATA__ = fallbackRewards;
+  if (!window.__BK_MODE__) window.__BK_MODE__ = 'catalog';
+</script>
+
 <script>
-  import type { RewardItem } from '../types';
+  interface CatalogItemJS {
+    id: string;
+    name: string;
+    clean_name: string;
+    category: string;
+    protein_source: string;
+    cooking_method: string;
+    is_fried: boolean;
+    image_url: string;
+    price_alone: number;
+    price_menu: number;
+    price_menu_ks: number;
+    student_combo_price?: number;
+    description?: string;
+    steak_count?: number;
+    has_fresh_veggies?: boolean;
+    has_heavy_sauce?: boolean;
+    qualitative_tip?: string;
+    ingredients?: string[];
+    allergens?: string[];
+    kcal: number;
+    protein_g: number;
+    fat_g: number;
+    saturated_fats_g: number;
+    carbs_g: number;
+    sugars_g: number;
+    salt_g: number;
+    fiber_g: number;
+    fiber_estimated?: boolean;
+    unsaturated_fats_g: number;
+    complex_carbs_g: number;
+    protein_per_euro: number;
+    kcal_per_euro: number;
+    fiber_per_euro: number;
+    protein_caloric_density: number;
+    fat_to_protein_ratio: number;
+    high_sat: boolean;
+    high_salt: boolean;
+    high_sugar: boolean;
+    good_fiber: boolean;
+    sub_prot_cost: number;
+    sub_prot_quality: number;
+    sub_fiber: number;
+    sub_clean_macro: number;
+    cooking_bonus: number;
+    score_clean_bulk: number;
+    nutri_grade: string;
+    _liveScore?: number;
+  }
 
-  const searchInput = document.getElementById('searchInput') as HTMLInputElement;
-  const clearSearchBtn = document.getElementById('clearSearch') as HTMLButtonElement;
-  const resultsCount = document.getElementById('resultsCount') as HTMLElement;
-  const tierPills = document.querySelectorAll('#tierFilters .filter-pill');
-  const typePills = document.querySelectorAll('#typeFilters .filter-pill');
-  const sortSelect = document.getElementById('sortSelect') as HTMLSelectElement;
-  const productGrid = document.getElementById('productGrid') as HTMLElement;
-  const tableWrap = document.getElementById('tableContainer') || document.getElementById('productTableWrap') as HTMLElement;
-  const tableBody = document.getElementById('tableBody') as HTMLElement;
+  interface RewardItemJS extends CatalogItemJS {
+    tier: number;
+    tier_category: string;
+    type: 'PRODUCT' | 'MENU';
+    effective_price: number;
+    student_real_saving: number;
+    student_effective_ct_per_crown: number;
+    effective_euro_per_crown: number;
+    crowns_per_euro: number;
+    protein_per_crown: number;
+    kcal_per_crown: number;
+    fiber_per_crown: number;
+  }
 
-  const btnViewGrid = document.getElementById('btnViewGrid') as HTMLButtonElement;
-  const btnViewTable = document.getElementById('btnViewTable') as HTMLButtonElement;
+  interface CompareEntry {
+    key: string;
+    mode: 'catalog' | 'rewards';
+    item: CatalogItemJS | RewardItemJS;
+  }
 
-  const modal = document.getElementById('detailModal') as HTMLElement;
-  const modalClose = document.getElementById('modalClose') as HTMLElement;
-  const modalBody = document.getElementById('modalDynamicBody') as HTMLElement;
+  const catalogData = ((window as any).__CATALOG_DATA__ || []) as CatalogItemJS[];
+  const rewardsData = ((window as any).__REWARDS_DATA__ || []) as RewardItemJS[];
 
-  const cards = Array.from(document.querySelectorAll('.product-card')) as HTMLElement[];
-  const rewards = (window as any).__REWARDS_DATA__ as RewardItem[];
-  const rewardsMap = new Map<string, RewardItem>();
-  rewards.forEach(r => rewardsMap.set(r.id, r));
+  // State
+  let mode: 'catalog' | 'rewards' = (window as any).__BK_MODE__ === 'rewards' ? 'rewards' : 'catalog';
+  let viewMode: 'grid' | 'table' = 'grid';
+  let filterCat = 'all';
+  let filterCook = 'all';
+  let filterTier = 'all';
+  let searchQuery = '';
+  let sortBy = 'clean_bulk';
 
-  let currentTier = 'all';
-  let currentType = 'all';
-  let currentSearch = '';
-  let currentSort = 'composite';
-  let isTableView = false;
+  let weights = {
+    cost: 35,
+    qual: 25,
+    fiber: 15,
+    macro: 25,
+    cook: 100,
+  };
 
-  function filterAndSort() {
-    let visibleCount = 0;
-    const filteredCards: HTMLElement[] = [];
+  const compareMap = new Map<string, CompareEntry>();
 
-    cards.forEach(card => {
-      const name = card.getAttribute('data-name') || '';
-      const tier = card.getAttribute('data-tier') || '';
-      const type = card.getAttribute('data-type') || '';
+  // DOM References
+  const expModeCatalog = document.getElementById('expModeCatalog') as HTMLButtonElement;
+  const expModeRewards = document.getElementById('expModeRewards') as HTMLButtonElement;
 
-      const matchSearch = currentSearch === '' || name.includes(currentSearch);
-      const matchTier = currentTier === 'all' || tier === currentTier;
-      const matchType = currentType === 'all' || type === currentType;
+  const weightsToggleBtn = document.getElementById('weightsToggleBtn') as HTMLButtonElement;
+  const weightsBody = document.getElementById('weightsBody') as HTMLElement;
+  const weightsSummaryText = document.getElementById('weightsSummaryText') as HTMLElement;
+  const wProtCost = document.getElementById('wProtCost') as HTMLInputElement;
+  const wProtQual = document.getElementById('wProtQual') as HTMLInputElement;
+  const wFiber = document.getElementById('wFiber') as HTMLInputElement;
+  const wCleanMacro = document.getElementById('wCleanMacro') as HTMLInputElement;
+  const wCooking = document.getElementById('wCooking') as HTMLInputElement;
+  const valProtCost = document.getElementById('valProtCost') as HTMLElement;
+  const valProtQual = document.getElementById('valProtQual') as HTMLElement;
+  const valFiber = document.getElementById('valFiber') as HTMLElement;
+  const valCleanMacro = document.getElementById('valCleanMacro') as HTMLElement;
+  const valCooking = document.getElementById('valCooking') as HTMLElement;
+  const weightPresetBtns = document.querySelectorAll('#weightPresets .wp-btn');
 
-      if (matchSearch && matchTier && matchType) {
-        card.style.display = 'flex';
-        filteredCards.push(card);
-        visibleCount++;
-      } else {
-        card.style.display = 'none';
+  const expSearchInput = document.getElementById('expSearchInput') as HTMLInputElement;
+  const expClearSearch = document.getElementById('expClearSearch') as HTMLButtonElement;
+  const expResultsCount = document.getElementById('expResultsCount') as HTMLElement;
+  const expResultsLabel = document.getElementById('expResultsLabel') as HTMLElement;
+  const expSortSelect = document.getElementById('expSortSelect') as HTMLSelectElement;
+  const optProtRatio = document.getElementById('optProtRatio') as HTMLOptionElement;
+  const optBestValue = document.getElementById('optBestValue') as HTMLOptionElement;
+  const expBtnGrid = document.getElementById('expBtnGrid') as HTMLButtonElement;
+  const expBtnTable = document.getElementById('expBtnTable') as HTMLButtonElement;
+
+  const catMenusPill = document.getElementById('catMenusPill') as HTMLButtonElement;
+  const expTierFilterGroup = document.getElementById('expTierFilterGroup') as HTMLElement;
+  const catPills = document.querySelectorAll('#expCategoryFilters .f-pill');
+  const cookPills = document.querySelectorAll('#expCookingFilters .f-pill');
+  const tierPills = document.querySelectorAll('#expTierFilters .f-pill');
+
+  const expProductGrid = document.getElementById('expProductGrid') as HTMLElement;
+  const expTableWrap = document.getElementById('expTableWrap') as HTMLElement;
+  const expTableHead = document.getElementById('expTableHead') as HTMLElement;
+  const expTableBody = document.getElementById('expTableBody') as HTMLElement;
+  const expEmptyState = document.getElementById('expEmptyState') as HTMLElement;
+  const expResetBtn = document.getElementById('expResetBtn') as HTMLButtonElement;
+
+  const compareDock = document.getElementById('compareDock') as HTMLElement;
+  const compareSlots = document.getElementById('compareSlots') as HTMLElement;
+  const compareClearBtn = document.getElementById('compareClearBtn') as HTMLButtonElement;
+  const compareLaunchBtn = document.getElementById('compareLaunchBtn') as HTMLButtonElement;
+
+  const detailModal = document.getElementById('detailModal') as HTMLElement;
+  const detailModalClose = document.getElementById('detailModalClose') as HTMLButtonElement;
+  const detailModalBody = document.getElementById('detailModalBody') as HTMLElement;
+
+  const compareModal = document.getElementById('compareModal') as HTMLElement;
+  const compareModalClose = document.getElementById('compareModalClose') as HTMLButtonElement;
+  const compareModalBody = document.getElementById('compareModalBody') as HTMLElement;
+
+  // Helpers
+  function esc(str: string): string {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function computeLiveScore(item: CatalogItemJS): number {
+    const totalW = weights.cost + weights.qual + weights.fiber + weights.macro || 1;
+    let score =
+      (weights.cost * item.sub_prot_cost +
+        weights.qual * item.sub_prot_quality +
+        weights.fiber * item.sub_fiber +
+        weights.macro * item.sub_clean_macro) /
+        totalW +
+      (weights.cook / 100) * item.cooking_bonus;
+    score = Math.max(0, Math.min(100, score));
+    if (['drink', 'dessert', 'sauce'].includes(item.protein_source) || item.protein_g < 5) {
+      score = Math.min(score, 25);
+    }
+    return Math.round(score * 10) / 10;
+  }
+
+  function recomputeAllScores() {
+    for (const item of catalogData) item._liveScore = computeLiveScore(item);
+    for (const item of rewardsData) item._liveScore = computeLiveScore(item);
+  }
+
+  function scoreColorClass(score: number): string {
+    if (score >= 75) return 'sc-emerald';
+    if (score >= 50) return 'sc-sky';
+    if (score >= 30) return 'sc-amber';
+    return 'sc-rose';
+  }
+
+  function cookingBadge(item: CatalogItemJS): string {
+    if (item.cooking_method === 'grilled') {
+      return '<span class="pill-cook cook-grilled">🔥 Grillé</span>';
+    }
+    if (item.is_fried || item.cooking_method === 'fried') {
+      return '<span class="pill-cook cook-fried">🍟 Frit / Pané</span>';
+    }
+    if (item.cooking_method === 'fresh') {
+      return '<span class="pill-cook cook-fresh">🥗 Frais</span>';
+    }
+    return '<span class="pill-cook cook-other">🥤 Autre</span>';
+  }
+
+  function gradeBadge(grade: string): string {
+    const g = (grade || 'N/A').toLowerCase().replace(/[^a-e]/g, 'na');
+    return `<span class="grade-pill grade-${g}">${esc(grade || 'N/A')}</span>`;
+  }
+
+  function getActiveList(): (CatalogItemJS | RewardItemJS)[] {
+    return mode === 'rewards' ? rewardsData : catalogData;
+  }
+
+  function getFilteredAndSorted(): (CatalogItemJS | RewardItemJS)[] {
+    const source = getActiveList();
+    const q = searchQuery.trim().toLowerCase();
+
+    const filtered = source.filter((item) => {
+      if (q) {
+        const hay = `${item.name} ${item.clean_name} ${item.category}`.toLowerCase();
+        if (!hay.includes(q)) return false;
       }
+      if (filterCat !== 'all' && item.category !== filterCat) return false;
+      if (filterCook !== 'all') {
+        if (filterCook === 'grilled' && item.cooking_method !== 'grilled') return false;
+        if (filterCook === 'fried' && !(item.is_fried || item.cooking_method === 'fried')) return false;
+        if (filterCook === 'fresh' && item.cooking_method !== 'fresh') return false;
+      }
+      if (mode === 'rewards' && filterTier !== 'all') {
+        if (String((item as RewardItemJS).tier) !== filterTier) return false;
+      }
+      return true;
     });
 
-    // Update Counter
-    if (resultsCount) {
-      resultsCount.innerHTML = `
-        <span class="badge-num">${visibleCount}</span>
-        <span class="badge-txt">produits affichés</span>
-      `;
-    }
-
-    // Sort visible cards
-    filteredCards.sort((a, b) => {
-      if (currentSort === 'composite') {
-        return parseFloat(b.dataset.scoreComposite || '0') - parseFloat(a.dataset.scoreComposite || '0');
+    filtered.sort((a, b) => {
+      if (sortBy === 'clean_bulk') {
+        return (b._liveScore ?? b.score_clean_bulk) - (a._liveScore ?? a.score_clean_bulk);
       }
-      if (currentSort === 'financial') {
-        return parseFloat(b.dataset.scoreFinancial || '0') - parseFloat(a.dataset.scoreFinancial || '0');
+      if (sortBy === 'prot_ratio') {
+        if (mode === 'rewards') {
+          return (b as RewardItemJS).protein_per_crown - (a as RewardItemJS).protein_per_crown;
+        }
+        return b.protein_per_euro - a.protein_per_euro;
       }
-      if (currentSort === 'protein') {
-        return parseFloat(b.dataset.scoreProtein || '0') - parseFloat(a.dataset.scoreProtein || '0');
+      if (sortBy === 'protein_g') {
+        return b.protein_g - a.protein_g;
       }
-      if (currentSort === 'fiber') {
-        return parseFloat(b.dataset.scoreFiber || '0') - parseFloat(a.dataset.scoreFiber || '0');
+      if (sortBy === 'fiber_g') {
+        return b.fiber_g - a.fiber_g;
       }
-      if (currentSort === 'health') {
-        return parseFloat(b.dataset.scoreHealth || '0') - parseFloat(a.dataset.scoreHealth || '0');
+      if (sortBy === 'value') {
+        if (mode === 'rewards') {
+          return (b as RewardItemJS).effective_euro_per_crown - (a as RewardItemJS).effective_euro_per_crown;
+        }
+        const pa = a.price_alone > 0 ? a.price_alone : 9999;
+        const pb = b.price_alone > 0 ? b.price_alone : 9999;
+        return pa - pb;
       }
-      if (currentSort === 'least_sat') {
-        return parseFloat(a.dataset.satPerCrown || '0') - parseFloat(b.dataset.satPerCrown || '0');
+      if (sortBy === 'fat_to_prot') {
+        const fa = a.protein_g > 0 ? a.fat_to_protein_ratio : 999;
+        const fb = b.protein_g > 0 ? b.fat_to_protein_ratio : 999;
+        return fa - fb;
       }
-      if (currentSort === 'least_salt') {
-        return parseFloat(a.dataset.saltPerCrown || '0') - parseFloat(b.dataset.saltPerCrown || '0');
-      }
-      if (currentSort === 'least_sugar') {
-        return parseFloat(a.dataset.sugarsPerCrown || '0') - parseFloat(b.dataset.sugarsPerCrown || '0');
-      }
-      if (currentSort === 'energy') {
-        return parseFloat(b.dataset.scoreEnergy || '0') - parseFloat(a.dataset.scoreEnergy || '0');
-      }
-      if (currentSort === 'price') {
-        return parseFloat(b.dataset.price || '0') - parseFloat(a.dataset.price || '0');
-      }
-      if (currentSort === 'points') {
-        return parseInt(a.dataset.points || '0', 10) - parseInt(b.dataset.points || '0', 10);
+      if (sortBy === 'kcal') {
+        return b.kcal - a.kcal;
       }
       return 0;
     });
 
-    filteredCards.forEach(card => productGrid.appendChild(card));
+    return filtered;
+  }
 
-    if (isTableView) {
-      renderTable(filteredCards);
+  function renderExplorer() {
+    const items = getFilteredAndSorted();
+    expResultsCount.textContent = String(items.length);
+    expResultsLabel.textContent = mode === 'rewards' ? 'récompenses affichées' : 'produits affichés';
+
+    if (items.length === 0) {
+      expProductGrid.classList.add('is-hidden');
+      expTableWrap.classList.add('is-hidden');
+      expEmptyState.classList.remove('is-hidden');
+      return;
+    }
+
+    expEmptyState.classList.add('is-hidden');
+
+    if (viewMode === 'grid') {
+      expProductGrid.classList.remove('is-hidden');
+      expTableWrap.classList.add('is-hidden');
+      renderGrid(items);
+    } else {
+      expProductGrid.classList.add('is-hidden');
+      expTableWrap.classList.remove('is-hidden');
+      renderTable(items);
     }
   }
 
-  function renderTable(visibleCards: HTMLElement[]) {
-    tableBody.innerHTML = visibleCards.map(c => {
-      const id = c.getAttribute('data-id') || '';
-      const r = rewardsMap.get(id);
-      if (!r) return '';
-      const price = r.type === 'MENU' ? r.price_menu : r.price_alone;
-      return `
-        <tr class="table-row-item" data-id="${r.id}">
-          <td>
-            <div class="t-prod-cell">
-              <img src="${r.image_url}" alt="${r.name}" class="t-thumb" />
+  function renderGrid(items: (CatalogItemJS | RewardItemJS)[]) {
+    expProductGrid.innerHTML = items
+      .map((item) => {
+        const liveScore = item._liveScore ?? item.score_clean_bulk;
+        const scClass = scoreColorClass(liveScore);
+        const cmpKey = `${mode}:${item.id}`;
+        const isCmp = compareMap.has(cmpKey);
+
+        let topRightBadge = '';
+        let priceBlock = '';
+
+        if (mode === 'rewards') {
+          const r = item as RewardItemJS;
+          topRightBadge = `<span class="badge-crown font-mono">${r.tier} 👑</span>`;
+          priceBlock = `
+            <div class="card-price-row">
               <div>
-                <strong class="t-name">${r.name}</strong>
-                <span class="t-sub">${r.tier_category}</span>
+                <span class="cp-lbl">Valeur Carte</span>
+                <span class="cp-val font-mono">${r.effective_price.toFixed(2)} €</span>
+              </div>
+              <div class="text-right">
+                <span class="cp-lbl">ROI / Prot</span>
+                <span class="cp-val-accent font-mono">${(r.effective_euro_per_crown * 100).toFixed(1)} ct/pt · ${r.protein_per_crown.toFixed(2)} g/pt</span>
               </div>
             </div>
-          </td>
-          <td class="text-center"><span class="t-badge">${r.tier} pts</span></td>
-          <td class="text-right font-mono">${price.toFixed(2)}&nbsp;€</td>
-          <td class="text-right font-mono text-gold">${(r.euro_per_crown_alone * 100).toFixed(1)} ct/pt</td>
-          <td class="text-right font-mono">${r.kcal} kcal</td>
-          <td class="text-right font-mono text-emerald font-bold">${r.protein_g}g</td>
-          <td class="text-right font-mono ${r.high_sat ? 'text-flame font-bold' : ''}">${r.saturated_fats_g}g</td>
-          <td class="text-right font-mono ${r.high_sugar ? 'text-flame font-bold' : ''}">${r.sugars_g}g</td>
-          <td class="text-right font-mono ${r.high_salt ? 'text-flame font-bold' : ''}">${r.salt_g}g</td>
-          <td class="text-right font-mono ${r.good_fiber ? 'text-emerald font-bold' : ''}">${r.fiber_g}g</td>
-          <td class="text-center"><span class="grade-pill grade-${r.nutri_grade.toLowerCase()}">${r.nutri_grade}</span></td>
-          <td class="text-right font-mono font-bold text-gold">${r.score_composite}/100</td>
-        </tr>
-      `;
-    }).join('');
+          `;
+        } else {
+          const hasMenu = item.price_menu > 0;
+          topRightBadge =
+            item.student_combo_price === 2
+              ? `<span class="badge-student-2e">🎓 2€ Étudiant</span>`
+              : `<span class="badge-cat-tag">${esc(item.category)}</span>`;
+          priceBlock = `
+            <div class="card-price-row">
+              <div>
+                <span class="cp-lbl">Prix Solo</span>
+                <span class="cp-val font-mono">${item.price_alone.toFixed(2)} €</span>
+              </div>
+              <div class="text-right">
+                <span class="cp-lbl">${hasMenu ? 'Menu Moyen' : 'Ratio Prot/€'}</span>
+                <span class="cp-val-accent font-mono">${hasMenu ? `${item.price_menu.toFixed(2)} €` : `${item.protein_per_euro.toFixed(2)} g/€`}</span>
+              </div>
+            </div>
+          `;
+        }
 
-    // Attach click listeners to table rows
-    tableBody.querySelectorAll('.table-row-item').forEach(row => {
-      row.addEventListener('click', () => {
-        const id = row.getAttribute('data-id');
-        if (id) openDetailModal(id);
-      });
-    });
+        return `
+          <article class="exp-card ${isCmp ? 'is-compared' : ''}" data-item-id="${esc(item.id)}">
+            <div class="card-top-bar">
+              <div class="card-badges-left">
+                ${cookingBadge(item)}
+                ${gradeBadge(item.nutri_grade)}
+              </div>
+              ${topRightBadge}
+            </div>
+
+            <div class="card-img-stage">
+              ${
+                item.image_url
+                  ? `<img src="${esc(item.image_url)}" alt="${esc(item.name)}" loading="lazy" class="card-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                     <div class="card-img-fallback" style="display:none;">🍔</div>`
+                  : `<div class="card-img-fallback">🍔</div>`
+              }
+              <div class="card-live-score ${scClass} font-mono" title="Score Clean Bulk en direct">
+                ${liveScore.toFixed(1)}
+              </div>
+            </div>
+
+            <div class="card-body">
+              <div class="card-cat-line">
+                <span>${esc(mode === 'rewards' ? `${item.category} • ${(item as RewardItemJS).type}` : item.category)}</span>
+                <span class="font-mono">${mode === 'rewards' ? `${(item as RewardItemJS).protein_per_crown.toFixed(2)} g/pt` : `${item.protein_per_euro.toFixed(2)} g/€`}</span>
+              </div>
+
+              <h3 class="card-name">${esc(item.name)}</h3>
+
+              ${priceBlock}
+
+              <div class="card-macros-grid font-mono">
+                <span class="cm-chip cm-prot">💪 ${item.protein_g}g prot</span>
+                <span class="cm-chip">🔥 ${Math.round(item.kcal)} kcal</span>
+                <span class="cm-chip ${item.good_fiber ? 'cm-good' : ''}">🌾 ${item.fiber_g}g fib</span>
+                <span class="cm-chip ${item.high_sat ? 'cm-warn' : ''}">🧈 ${item.saturated_fats_g}g sat</span>
+              </div>
+
+              <div class="card-score-bar-wrap">
+                <div class="csb-track">
+                  <div class="csb-fill ${scClass}" style="width: ${Math.min(100, liveScore)}%"></div>
+                </div>
+              </div>
+
+              <div class="card-actions-row">
+                <span class="card-detail-hint">Voir détails →</span>
+                <button
+                  type="button"
+                  class="cmp-toggle-btn ${isCmp ? 'active' : ''}"
+                  data-cmp-id="${esc(item.id)}"
+                >
+                  ${isCmp ? '✓ Comparé' : '⚖️ Comparer'}
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
   }
 
-  function openDetailModal(id: string) {
-    const r = rewardsMap.get(id);
-    if (!r) return;
+  function renderTable(items: (CatalogItemJS | RewardItemJS)[]) {
+    if (mode === 'rewards') {
+      expTableHead.innerHTML = `
+        <tr>
+          <th>Produit</th>
+          <th class="text-center">Palier</th>
+          <th class="text-right">Prix €</th>
+          <th class="text-right">ROI ct/pt</th>
+          <th class="text-right">Prot (g)</th>
+          <th class="text-right">Prot / pt</th>
+          <th class="text-right">Fibres</th>
+          <th class="text-right">Gras Sat.</th>
+          <th class="text-right">Calories</th>
+          <th class="text-center">Cuisson</th>
+          <th class="text-center">Grade</th>
+          <th class="text-right">Score</th>
+          <th class="text-center">Comparer</th>
+        </tr>
+      `;
+    } else {
+      expTableHead.innerHTML = `
+        <tr>
+          <th>Produit</th>
+          <th>Catégorie</th>
+          <th class="text-right">Prix Solo</th>
+          <th class="text-right">Menu</th>
+          <th class="text-right">Prot (g)</th>
+          <th class="text-right">Prot / €</th>
+          <th class="text-right">Fibres</th>
+          <th class="text-right">Gras Sat.</th>
+          <th class="text-right">Calories</th>
+          <th class="text-center">Cuisson</th>
+          <th class="text-center">Grade</th>
+          <th class="text-right">Score</th>
+          <th class="text-center">Comparer</th>
+        </tr>
+      `;
+    }
 
-    const price = r.type === 'MENU' ? r.price_menu : r.price_alone;
-    const userCrowns = (window as any).__DEFAULT_CROWNS__ || 494;
-    const canAffordQty = Math.floor(userCrowns / r.tier);
-    const leftoverCrowns = userCrowns - (canAffordQty * r.tier);
+    expTableBody.innerHTML = items
+      .map((item) => {
+        const liveScore = item._liveScore ?? item.score_clean_bulk;
+        const scClass = scoreColorClass(liveScore);
+        const cmpKey = `${mode}:${item.id}`;
+        const isCmp = compareMap.has(cmpKey);
 
-    // Student warning analysis
-    const isStudentLoss = r.tier === 135 || r.tier === 120;
-    const isStudentWinner = r.tier === 240;
+        const col2 =
+          mode === 'rewards'
+            ? `<td class="text-center font-mono"><span class="tbl-crown">${(item as RewardItemJS).tier} 👑</span></td>`
+            : `<td class="tbl-cat">${esc(item.category)}</td>`;
 
-    modalBody.innerHTML = `
-      <div class="modal-grid">
-        <!-- Left Product Showcase -->
-        <div class="modal-showcase">
-          <div class="modal-img-wrap">
-            <img src="${r.image_url}" alt="${r.name}" class="modal-img" />
+        const col3 =
+          mode === 'rewards'
+            ? `<td class="text-right font-mono">${(item as RewardItemJS).effective_price.toFixed(2)} €</td>`
+            : `<td class="text-right font-mono">${item.price_alone.toFixed(2)} €</td>`;
+
+        const col4 =
+          mode === 'rewards'
+            ? `<td class="text-right font-mono val-amber">${((item as RewardItemJS).effective_euro_per_crown * 100).toFixed(1)} ct</td>`
+            : `<td class="text-right font-mono">${item.price_menu > 0 ? `${item.price_menu.toFixed(2)} €` : '—'}</td>`;
+
+        const col6 =
+          mode === 'rewards'
+            ? `<td class="text-right font-mono val-sky">${(item as RewardItemJS).protein_per_crown.toFixed(3)}</td>`
+            : `<td class="text-right font-mono val-sky">${item.protein_per_euro.toFixed(2)}</td>`;
+
+        return `
+          <tr class="tbl-row ${isCmp ? 'is-compared' : ''}" data-item-id="${esc(item.id)}">
+            <td>
+              <div class="tbl-prod-cell">
+                ${
+                  item.image_url
+                    ? `<img src="${esc(item.image_url)}" alt="" class="tbl-thumb" loading="lazy" onerror="this.style.display='none'" />`
+                    : ''
+                }
+                <span class="tbl-name">${esc(item.name)}</span>
+                ${item.student_combo_price === 2 ? '<span class="tbl-stu-tag">2€</span>' : ''}
+              </div>
+            </td>
+            ${col2}
+            ${col3}
+            ${col4}
+            <td class="text-right font-mono val-emerald">${item.protein_g}g</td>
+            ${col6}
+            <td class="text-right font-mono">${item.fiber_g}g</td>
+            <td class="text-right font-mono ${item.high_sat ? 'val-rose' : ''}">${item.saturated_fats_g}g</td>
+            <td class="text-right font-mono">${Math.round(item.kcal)}</td>
+            <td class="text-center">${cookingBadge(item)}</td>
+            <td class="text-center">${gradeBadge(item.nutri_grade)}</td>
+            <td class="text-right font-mono"><span class="tbl-score ${scClass}">${liveScore.toFixed(1)}</span></td>
+            <td class="text-center">
+              <button
+                type="button"
+                class="cmp-toggle-btn cmp-tbl-btn ${isCmp ? 'active' : ''}"
+                data-cmp-id="${esc(item.id)}"
+              >
+                ${isCmp ? '✓' : '⚖️'}
+              </button>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+  }
+
+  // Compare Logic
+  function toggleCompare(itemId: string) {
+    const list = getActiveList();
+    const item = list.find((i) => i.id === itemId);
+    if (!item) return;
+
+    const key = `${mode}:${item.id}`;
+    if (compareMap.has(key)) {
+      compareMap.delete(key);
+    } else {
+      if (compareMap.size >= 3) {
+        // Replace oldest entry to keep UX frictionless or alert softly
+        const firstKey = compareMap.keys().next().value;
+        if (firstKey) compareMap.delete(firstKey);
+      }
+      compareMap.set(key, { key, mode, item });
+    }
+    updateCompareDock();
+    renderExplorer();
+  }
+
+  function updateCompareDock() {
+    const count = compareMap.size;
+    compareDock.classList.toggle('is-hidden', count === 0);
+    compareLaunchBtn.disabled = count < 2;
+    compareLaunchBtn.textContent = `Comparer (${count})`;
+
+    compareSlots.innerHTML = Array.from(compareMap.values())
+      .map((entry) => {
+        return `
+          <div class="cmp-chip">
+            ${
+              entry.item.image_url
+                ? `<img src="${esc(entry.item.image_url)}" alt="" class="cmp-chip-img" onerror="this.style.display='none'" />`
+                : '<span>🍔</span>'
+            }
+            <span class="cmp-chip-name">${esc(entry.item.name)}</span>
+            <span class="cmp-chip-mode font-mono">${entry.mode === 'rewards' ? '👑' : '€'}</span>
+            <button type="button" class="cmp-chip-del" data-del-key="${esc(entry.key)}" title="Retirer">✕</button>
           </div>
-          <div class="modal-tier-tag">${r.tier} COURONNES • ${r.tier_category}</div>
-          <h2 class="modal-name">${r.name}</h2>
-          <div class="modal-price-display">
-            <span class="m-price-val">${price.toFixed(2)} €</span>
-            <span class="m-roi-pill">${(r.euro_per_crown_alone * 100).toFixed(1)} centimes / point</span>
-          </div>
+        `;
+      })
+      .join('');
+  }
 
-          <!-- Affordability Box -->
-          <div class="modal-afford-card">
-            <div class="afford-title">👑 Votre Solde de ${userCrowns} Couronnes :</div>
-            <div class="afford-desc">
-              Vous pouvez commander <strong>${canAffordQty} portion(s)</strong> de ce produit avec vos points.<br />
-              Il vous restera alors <strong>${leftoverCrowns} points</strong>.
-            </div>
+  function openCompareModal() {
+    const entries = Array.from(compareMap.values());
+    if (entries.length < 2) return;
+
+    const gradeRank: Record<string, number> = { A: 5, B: 4, C: 3, D: 2, E: 1 };
+
+    const getCostValue = (e: CompareEntry) => {
+      if (e.mode === 'rewards') {
+        const r = e.item as RewardItemJS;
+        return `${r.tier} 👑 (${r.effective_price.toFixed(2)} €)`;
+      }
+      return `${e.item.price_alone.toFixed(2)} €${e.item.price_menu > 0 ? ` / Menu ${e.item.price_menu.toFixed(2)} €` : ''}`;
+    };
+
+    const getProtRatio = (e: CompareEntry) =>
+      e.mode === 'rewards' ? (e.item as RewardItemJS).protein_per_crown : e.item.protein_per_euro;
+
+    const getProtRatioText = (e: CompareEntry) =>
+      e.mode === 'rewards'
+        ? `${(e.item as RewardItemJS).protein_per_crown.toFixed(3)} g/pt`
+        : `${e.item.protein_per_euro.toFixed(2)} g/€`;
+
+    const findWinners = (vals: number[], type: 'max' | 'min'): boolean[] => {
+      const valid = vals.filter((v) => !isNaN(v) && isFinite(v));
+      if (valid.length < 2) return vals.map(() => false);
+      const target = type === 'max' ? Math.max(...valid) : Math.min(...valid);
+      const allEqual = valid.every((v) => Math.abs(v - target) < 1e-6);
+      if (allEqual) return vals.map(() => false);
+      return vals.map((v) => Math.abs(v - target) < 1e-6);
+    };
+
+    interface CompareRowDef {
+      label: string;
+      values: string[];
+      winners: boolean[];
+    }
+
+    const protVals = entries.map((e) => e.item.protein_g);
+    const ratioVals = entries.map((e) => getProtRatio(e));
+    const densVals = entries.map((e) => e.item.protein_caloric_density);
+    const fibVals = entries.map((e) => e.item.fiber_g);
+    const fatRatioVals = entries.map((e) => (e.item.protein_g > 0 ? e.item.fat_to_protein_ratio : 999));
+    const satVals = entries.map((e) => e.item.saturated_fats_g);
+    const sugVals = entries.map((e) => e.item.sugars_g);
+    const saltVals = entries.map((e) => e.item.salt_g);
+    const gradeVals = entries.map((e) => gradeRank[e.item.nutri_grade] || 0);
+    const scoreVals = entries.map((e) => computeLiveScore(e.item));
+
+    const rows: CompareRowDef[] = [
+      {
+        label: 'Prix / Coût en pts',
+        values: entries.map(getCostValue),
+        winners: entries.map(() => false),
+      },
+      {
+        label: 'Protéines (g)',
+        values: entries.map((e) => `${e.item.protein_g} g`),
+        winners: findWinners(protVals, 'max'),
+      },
+      {
+        label: 'Protéines / € (ou / pt)',
+        values: entries.map(getProtRatioText),
+        winners: findWinners(ratioVals, 'max'),
+      },
+      {
+        label: 'Densité protéique (%)',
+        values: entries.map((e) => `${e.item.protein_caloric_density.toFixed(1)} %`),
+        winners: findWinners(densVals, 'max'),
+      },
+      {
+        label: 'Fibres (g)',
+        values: entries.map((e) => `${e.item.fiber_g} g`),
+        winners: findWinners(fibVals, 'max'),
+      },
+      {
+        label: 'Lipides & Ratio Gras/Prot',
+        values: entries.map((e) => `${e.item.fat_g} g (ratio ${e.item.fat_to_protein_ratio.toFixed(2)})`),
+        winners: findWinners(fatRatioVals, 'min'),
+      },
+      {
+        label: 'Gras Saturés',
+        values: entries.map((e) => `${e.item.saturated_fats_g} g`),
+        winners: findWinners(satVals, 'min'),
+      },
+      {
+        label: 'Sucres',
+        values: entries.map((e) => `${e.item.sugars_g} g`),
+        winners: findWinners(sugVals, 'min'),
+      },
+      {
+        label: 'Sel',
+        values: entries.map((e) => `${e.item.salt_g} g`),
+        winners: findWinners(saltVals, 'min'),
+      },
+      {
+        label: 'Calories',
+        values: entries.map((e) => `${Math.round(e.item.kcal)} kcal`),
+        winners: entries.map(() => false),
+      },
+      {
+        label: 'Cuisson',
+        values: entries.map((e) => cookingBadge(e.item)),
+        winners: entries.map((e) => e.item.cooking_method === 'grilled'),
+      },
+      {
+        label: 'Nutri-Grade',
+        values: entries.map((e) => gradeBadge(e.item.nutri_grade)),
+        winners: findWinners(gradeVals, 'max'),
+      },
+      {
+        label: 'Score Clean Bulk (Live)',
+        values: scoreVals.map((s) => `<strong>${s.toFixed(1)} / 100</strong>`),
+        winners: findWinners(scoreVals, 'max'),
+      },
+      {
+        label: 'Composition / Steaks & Légumes',
+        values: entries.map((e) => {
+          const parts: string[] = [];
+          if ((e.item.steak_count || 0) > 0) parts.push(`${e.item.steak_count}× steak bœuf`);
+          if (e.item.has_fresh_veggies) parts.push('légumes frais');
+          if (e.item.has_heavy_sauce) parts.push('sauce riche');
+          return parts.length > 0 ? parts.join(' · ') : (e.item.is_fried ? 'pané / frit' : 'standard');
+        }),
+        winners: entries.map((e) => (e.item.steak_count || 0) > 0 && !e.item.is_fried),
+      },
+      {
+        label: 'Conseil Qualitatif',
+        values: entries.map((e) => `<span class="cmp-tip-cell">${esc(e.item.qualitative_tip || '—')}</span>`),
+        winners: entries.map(() => false),
+      },
+    ];
+
+    compareModalBody.innerHTML = `
+      <div class="cmp-modal-head">
+        <span class="cmp-modal-tag">Comparateur Côte-à-Côte (${entries.length} références)</span>
+        <h3 class="cmp-modal-title">Analyse Comparative Clean Bulk</h3>
+        <p class="cmp-modal-sub">La meilleure valeur de chaque ligne est surlignée en vert.</p>
+      </div>
+
+      <div class="cmp-table-scroll">
+        <table class="cmp-table">
+          <thead>
+            <tr>
+              <th class="cmp-metric-col">Critère</th>
+              ${entries
+                .map(
+                  (e) => `
+                  <th class="cmp-prod-col">
+                    <div class="cmp-th-prod">
+                      ${
+                        e.item.image_url
+                          ? `<img src="${esc(e.item.image_url)}" alt="${esc(e.item.name)}" class="cmp-th-img" onerror="this.style.display='none'" />`
+                          : '<span class="cmp-th-fallback">🍔</span>'
+                      }
+                      <span class="cmp-th-name">${esc(e.item.name)}</span>
+                      <span class="cmp-th-cat">${esc(e.item.category)} • ${e.mode === 'rewards' ? '👑 Fidélité' : '💶 Carte'}</span>
+                    </div>
+                  </th>
+                `
+                )
+                .join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${rows
+              .map(
+                (row) => `
+                <tr>
+                  <td class="cmp-row-lbl">${row.label}</td>
+                  ${row.values
+                    .map(
+                      (val, idx) =>
+                        `<td class="cmp-row-val font-mono ${row.winners[idx] ? 'cmp-winner' : ''}">${val}</td>`
+                    )
+                    .join('')}
+                </tr>
+              `
+              )
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    compareModal.classList.add('open');
+    compareModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  // Detail Modal
+  function openDetailModal(itemId: string) {
+    const item = getActiveList().find((i) => i.id === itemId);
+    if (!item) return;
+
+    const liveScore = computeLiveScore(item);
+    const isRewards = mode === 'rewards';
+    const r = item as RewardItemJS;
+    const cmpKey = `${mode}:${item.id}`;
+    const isCmp = compareMap.has(cmpKey);
+
+    const cookBonusText =
+      item.cooking_bonus > 0
+        ? `+${item.cooking_bonus} pts (Grillé)`
+        : item.cooking_bonus < 0
+          ? `${item.cooking_bonus} pts (Frit / Pané)`
+          : '0 pt (Neutre)';
+
+    const pricingHTML = isRewards
+      ? `
+        <div class="dm-pricing-grid">
+          <div class="dm-p-box">
+            <span class="dm-p-lbl">Coût Fidélité</span>
+            <span class="dm-p-val val-amber font-mono">${r.tier} 👑</span>
+          </div>
+          <div class="dm-p-box">
+            <span class="dm-p-lbl">Valeur Carte</span>
+            <span class="dm-p-val font-mono">${r.effective_price.toFixed(2)} €</span>
+          </div>
+          <div class="dm-p-box">
+            <span class="dm-p-lbl">ROI Direct</span>
+            <span class="dm-p-val val-sky font-mono">${(r.effective_euro_per_crown * 100).toFixed(2)} ct/pt</span>
+          </div>
+          <div class="dm-p-box">
+            <span class="dm-p-lbl">Arbitrage Étudiant</span>
+            <span class="dm-p-val ${r.student_effective_ct_per_crown < 3 ? 'val-rose' : 'val-emerald'} font-mono">
+              ${r.student_real_saving.toFixed(2)} € (${r.student_effective_ct_per_crown.toFixed(2)} ct/pt)
+            </span>
           </div>
         </div>
+        ${
+          r.tier === 120 || r.tier === 135
+            ? `<div class="dm-alert-note">⚠ Palier ${r.tier} pts : avec l'offre étudiante (2e burger à 2,00 €), l'économie réelle chute à ${r.student_real_saving.toFixed(2)} € (${r.student_effective_ct_per_crown.toFixed(2)} ct/pt). Privilégiez les paliers 240 ou 40 pts.</div>`
+            : ''
+        }
+      `
+      : `
+        <div class="dm-pricing-grid">
+          <div class="dm-p-box">
+            <span class="dm-p-lbl">Prix Solo</span>
+            <span class="dm-p-val font-mono">${item.price_alone.toFixed(2)} €</span>
+          </div>
+          <div class="dm-p-box">
+            <span class="dm-p-lbl">Menu Moyen</span>
+            <span class="dm-p-val font-mono">${item.price_menu > 0 ? `${item.price_menu.toFixed(2)} €` : '—'}</span>
+          </div>
+          <div class="dm-p-box">
+            <span class="dm-p-lbl">King Size</span>
+            <span class="dm-p-val font-mono">${item.price_menu_ks > 0 ? `${item.price_menu_ks.toFixed(2)} €` : '—'}</span>
+          </div>
+          <div class="dm-p-box">
+            <span class="dm-p-lbl">Offre Étudiante</span>
+            <span class="dm-p-val ${item.student_combo_price === 2 ? 'val-amber' : ''} font-mono">
+              ${item.student_combo_price === 2 ? 'Éligible 2,00 €' : 'Non éligible'}
+            </span>
+          </div>
+        </div>
+      `;
 
-        <!-- Right Detailed Analysis -->
-        <div class="modal-analysis">
-          <!-- Student Offer Alert -->
-          <div class="student-verdict-box ${isStudentWinner ? 'sv-win' : isStudentLoss ? 'sv-loss' : 'sv-neutral'}">
-            <div class="sv-header">
-              <span class="sv-icon">${isStudentWinner ? '👑' : isStudentLoss ? '⚠️' : '💡'}</span>
-              <strong>Analyse Impact Offre Étudiante BK :</strong>
+    const subBar = (label: string, val: number, weightText: string, colorClass: string) => `
+      <div class="dm-sub-row">
+        <div class="dm-sub-head">
+          <span>${label} <small>(${weightText})</small></span>
+          <span class="font-mono">${val.toFixed(1)} / 100</span>
+        </div>
+        <div class="dm-sub-track">
+          <div class="dm-sub-fill ${colorClass}" style="width:${Math.max(0, Math.min(100, val))}%"></div>
+        </div>
+      </div>
+    `;
+
+    detailModalBody.innerHTML = `
+      <div class="dm-top">
+        <div class="dm-img-box">
+          ${
+            item.image_url
+              ? `<img src="${esc(item.image_url)}" alt="${esc(item.name)}" class="dm-img" onerror="this.style.display='none'" />`
+              : '<span class="dm-fallback">🍔</span>'
+          }
+        </div>
+        <div class="dm-head-info">
+          <div class="dm-badges">
+            <span class="dm-cat-badge">${esc(item.category)}</span>
+            ${cookingBadge(item)}
+            ${gradeBadge(item.nutri_grade)}
+            ${item.fiber_estimated ? '<span class="dm-est-badge">🌾 Fibres estimées</span>' : ''}
+          </div>
+          <h3 class="dm-title">${esc(item.name)}</h3>
+          ${item.description ? `<p class="dm-desc">${esc(item.description)}</p>` : ''}
+          <div class="dm-score-hero">
+            <div class="dm-score-pill ${scoreColorClass(liveScore)} font-mono">
+              <span>${liveScore.toFixed(1)}</span><small>/100</small>
             </div>
-            <p class="sv-text">
+            <div class="dm-score-meta">
+              <strong>Score Clean Bulk (Live)</strong>
+              <span>Base défaut : ${item.score_clean_bulk.toFixed(1)}/100</span>
+            </div>
+            <button type="button" class="dm-cmp-btn ${isCmp ? 'active' : ''}" id="dmCmpBtn">
+              ${isCmp ? '✓ Dans le comparateur' : '⚖️ Ajouter au comparateur'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      ${pricingHTML}
+
+      <div class="dm-section">
+        <h4 class="dm-sec-title">Profil Nutritionnel Complet</h4>
+        <div class="dm-macros-grid font-mono">
+          <div class="dm-macro"><span>Calories</span><strong>${Math.round(item.kcal)} kcal</strong></div>
+          <div class="dm-macro"><span>Protéines</span><strong class="val-emerald">${item.protein_g} g</strong></div>
+          <div class="dm-macro"><span>Densité Prot.</span><strong class="val-sky">${item.protein_caloric_density.toFixed(1)} %</strong></div>
+          <div class="dm-macro">
+            <span>${isRewards ? 'Prot / Couronne' : 'Prot / €'}</span>
+            <strong class="val-emerald">${isRewards ? `${r.protein_per_crown.toFixed(3)} g/pt` : `${item.protein_per_euro.toFixed(2)} g/€`}</strong>
+          </div>
+          <div class="dm-macro"><span>Lipides Totaux</span><strong>${item.fat_g} g</strong></div>
+          <div class="dm-macro"><span>Gras Saturés</span><strong class="${item.high_sat ? 'val-rose' : ''}">${item.saturated_fats_g} g</strong></div>
+          <div class="dm-macro"><span>Gras Insaturés</span><strong>${item.unsaturated_fats_g} g</strong></div>
+          <div class="dm-macro"><span>Ratio Gras / Prot</span><strong>${item.fat_to_protein_ratio.toFixed(2)}</strong></div>
+          <div class="dm-macro"><span>Glucides</span><strong>${item.carbs_g} g</strong></div>
+          <div class="dm-macro"><span>Gluc. Complexes</span><strong>${item.complex_carbs_g} g</strong></div>
+          <div class="dm-macro"><span>Sucres</span><strong class="${item.high_sugar ? 'val-rose' : ''}">${item.sugars_g} g</strong></div>
+          <div class="dm-macro"><span>Fibres ${item.fiber_estimated ? '(est.)' : ''}</span><strong class="${item.good_fiber ? 'val-emerald' : ''}">${item.fiber_g} g</strong></div>
+          <div class="dm-macro"><span>Sel</span><strong class="${item.high_salt ? 'val-rose' : ''}">${item.salt_g} g</strong></div>
+        </div>
+      </div>
+
+      ${item.qualitative_tip ? `<div class="dm-tip-box">💡 <strong>Conseil Clean Bulk :</strong> ${esc(item.qualitative_tip)}</div>` : ''}
+
+      ${
+        item.ingredients && item.ingredients.length > 0
+          ? `<div class="dm-section">
+              <h4 class="dm-sec-title">Composition & Ingrédients Officiels</h4>
+              <div class="dm-ing-list">${item.ingredients
+                .map((ing) => {
+                  const low = ing.toLowerCase();
+                  let cls = 'ing-base';
+                  if (low.includes('viande') || low.includes('steak') || low.includes('haché')) cls = 'ing-steak';
+                  else if (low.includes('salade') || low.includes('roquette') || low.includes('tomate') || low.includes('oignons frais') || low.includes('cornichon') || low.includes('carotte')) cls = 'ing-veggie';
+                  else if (low.includes('sauce') || low.includes('cheddar') || low.includes('brie') || low.includes('raclette') || low.includes('mayo') || low.includes('bacon')) cls = 'ing-sauce';
+                  return `<span class="dm-ing-chip ${cls}">${esc(ing)}</span>`;
+                })
+                .join('')}</div>
               ${
-                isStudentLoss 
-                  ? `Ce burger est éligible au tarif étudiant de <strong>2,00&nbsp;€</strong> avec un menu. En utilisant 135 couronnes, vous n'économisez que <strong>${(price - 2.0).toFixed(2)}&nbsp;€ réels</strong> (rendement dégradé de 31%). Privilégiez l'achat en caisse.`
-                  : isStudentWinner
-                  ? `Les Menus King Size Master ne sont <strong>pas éligibles</strong> à la réduction étudiante à 2€. Utiliser 240 couronnes ici extrait la pleine valeur marchande de <strong>14,85&nbsp;€</strong> !`
-                  : `Ce produit conserve son taux de rendement standard de ${(r.euro_per_crown_alone * 100).toFixed(1)} ct/pt sans distorsion promotionnelle.`
+                item.allergens && item.allergens.length > 0
+                  ? `<p class="dm-allergens">Allergènes : ${esc(item.allergens.join(', '))}</p>`
+                  : ''
               }
-            </p>
-          </div>
+            </div>`
+          : ''
+      }
 
-          <!-- Decoupled Vigilance & Nutrient Cards -->
-          <div class="modal-vigilance-block">
-            <h4 class="m-block-title">Analyse Découplée des Nutriments Clés</h4>
-            <div class="vigilance-grid">
-              <div class="vigilance-card ${r.high_sat ? 'vc-alert' : 'vc-ok'}">
-                <div class="vc-top">
-                  <span class="vc-icon">🛡️</span>
-                  <span class="vc-title">Gras Saturés</span>
-                </div>
-                <div class="vc-val">${r.saturated_fats_g}&nbsp;g</div>
-                <div class="vc-sub">${(r.saturates_per_crown * 100).toFixed(1)} cg/pt</div>
-                <span class="vc-status-pill">${r.high_sat ? '⚠️ Élevé (>12g)' : '✅ Maîtrisé'}</span>
-              </div>
-
-              <div class="vigilance-card ${r.high_salt ? 'vc-alert' : 'vc-ok'}">
-                <div class="vc-top">
-                  <span class="vc-icon">🧂</span>
-                  <span class="vc-title">Sel & Sodium</span>
-                </div>
-                <div class="vc-val">${r.salt_g}&nbsp;g</div>
-                <div class="vc-sub">${(r.salt_per_crown * 1000).toFixed(1)} mg/pt</div>
-                <span class="vc-status-pill">${r.high_salt ? '⚠️ Vigilance (>3g)' : '✅ Modéré'}</span>
-              </div>
-
-              <div class="vigilance-card ${r.high_sugar ? 'vc-alert' : 'vc-ok'}">
-                <div class="vc-top">
-                  <span class="vc-icon">🍬</span>
-                  <span class="vc-title">Sucres Simples</span>
-                </div>
-                <div class="vc-val">${r.sugars_g}&nbsp;g</div>
-                <div class="vc-sub">${(r.sugars_per_crown * 100).toFixed(1)} cg/pt</div>
-                <span class="vc-status-pill">${r.high_sugar ? '⚠️ Élevé (>20g)' : '✅ Faible'}</span>
-              </div>
-
-              <div class="vigilance-card ${r.good_fiber ? 'vc-good' : 'vc-dim'}">
-                <div class="vc-top">
-                  <span class="vc-icon">🌾</span>
-                  <span class="vc-title">Fibres Végétales</span>
-                </div>
-                <div class="vc-val">${r.fiber_g}&nbsp;g</div>
-                <div class="vc-sub">${(r.fiber_per_crown * 100).toFixed(1)} cg/pt</div>
-                <span class="vc-status-pill">${r.good_fiber ? '🌿 Source (≥3.5g)' : '🌱 Standard'}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Complete Nutritional Breakdown -->
-          <div class="modal-nutri-block">
-            <h4 class="m-block-title">Profil Nutritionnel Complet</h4>
-            <div class="macro-grid-4">
-              <div class="macro-cell">
-                <span class="mc-lbl">Calories</span>
-                <span class="mc-val">${r.kcal} kcal</span>
-              </div>
-              <div class="macro-cell">
-                <span class="mc-lbl">Protéines</span>
-                <span class="mc-val text-emerald">${r.protein_g} g</span>
-              </div>
-              <div class="macro-cell">
-                <span class="mc-lbl">Fibres</span>
-                <span class="mc-val text-emerald">${r.fiber_g} g</span>
-              </div>
-              <div class="macro-cell">
-                <span class="mc-lbl">Lipides Sain Insaturés</span>
-                <span class="mc-val">${r.unsaturated_fats_g} g</span>
-              </div>
-              <div class="macro-cell">
-                <span class="mc-lbl">Glucides Complexes</span>
-                <span class="mc-val">${r.complex_carbs_g} g</span>
-              </div>
-              <div class="macro-cell">
-                <span class="mc-lbl">Lipides Totaux</span>
-                <span class="mc-val">${r.fat_g} g</span>
-              </div>
-              <div class="macro-cell">
-                <span class="mc-lbl">Index Santé Découplé</span>
-                <span class="mc-val text-gold">${r.health_ratio}</span>
-              </div>
-              <div class="macro-cell">
-                <span class="mc-lbl">Nutri-Grade</span>
-                <span class="mc-val text-emerald font-bold">Grade ${r.nutri_grade}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Multi-Criteria Radar Scores -->
-          <div class="modal-scores-block">
-            <h4 class="m-block-title">Scores Comparatifs Normalisés (/100)</h4>
-            
-            <div class="gauge-row">
-              <div class="gauge-head"><span>💰 ROI Financier Pure</span><span>${r.score_financial}/100</span></div>
-              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_financial}%; background: var(--gold-gradient)"></div></div>
-            </div>
-
-            <div class="gauge-row">
-              <div class="gauge-head"><span>💪 Force & Protéines</span><span>${r.score_protein}/100</span></div>
-              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_protein}%; background: var(--emerald-gradient)"></div></div>
-            </div>
-
-            <div class="gauge-row">
-              <div class="gauge-head"><span>🌾 Fibres & Transit</span><span>${r.score_fiber}/100</span></div>
-              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_fiber}%; background: linear-gradient(90deg, #d97706, #f59e0b)"></div></div>
-            </div>
-
-            <div class="gauge-row">
-              <div class="gauge-head"><span>🥗 Index Santé Multi-Nutriments</span><span>${r.score_health}/100</span></div>
-              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_health}%; background: linear-gradient(90deg, #0284c7, #38bdf8)"></div></div>
-            </div>
-
-            <div class="gauge-row">
-              <div class="gauge-head"><span>🔥 Densité Énergétique</span><span>${r.score_energy}/100</span></div>
-              <div class="gauge-bar"><div class="gauge-fill" style="width: ${r.score_energy}%; background: var(--flame-gradient)"></div></div>
-            </div>
+      <div class="dm-section">
+        <h4 class="dm-sec-title">Décomposition des 5 Composantes Clean Bulk</h4>
+        <div class="dm-subs-list">
+          ${subBar('1. Protéines / Coût', item.sub_prot_cost, `poids ${weights.cost}%`, 'fill-sky')}
+          ${subBar('2. Densité & Dose Protéines', item.sub_prot_quality, `poids ${weights.qual}%`, 'fill-emerald')}
+          ${subBar('3. Apport Fibres', item.sub_fiber, `poids ${weights.fiber}%`, 'fill-emerald')}
+          ${subBar('4. Propreté Macros (Gras/Sucre/Sel)', item.sub_clean_macro, `poids ${weights.macro}%`, 'fill-sky')}
+          <div class="dm-cook-bonus-row">
+            <span>5. Impact Cuisson <small>(poids ${weights.cook}%)</small></span>
+            <span class="font-mono ${item.cooking_bonus > 0 ? 'val-emerald' : item.cooking_bonus < 0 ? 'val-rose' : ''}">
+              ${cookBonusText} → ${((weights.cook / 100) * item.cooking_bonus).toFixed(1)} pts
+            </span>
           </div>
         </div>
       </div>
     `;
 
-    modal.classList.add('active');
+    const dmCmpBtn = document.getElementById('dmCmpBtn');
+    dmCmpBtn?.addEventListener('click', () => {
+      toggleCompare(item.id);
+      const nowCmp = compareMap.has(`${mode}:${item.id}`);
+      dmCmpBtn.classList.toggle('active', nowCmp);
+      dmCmpBtn.textContent = nowCmp ? '✓ Dans le comparateur' : '⚖️ Ajouter au comparateur';
+    });
+
+    detailModal.classList.add('open');
+    detailModal.setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
   }
 
-  function closeModal() {
-    modal.classList.remove('active');
+  function closeModals() {
+    detailModal.classList.remove('open');
+    detailModal.setAttribute('aria-hidden', 'true');
+    compareModal.classList.remove('open');
+    compareModal.setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
   }
 
-  // Click card to open modal
-  cards.forEach(card => {
-    card.addEventListener('click', () => {
-      const id = card.getAttribute('data-id');
+  // Mode synchronization
+  function applyMode(nextMode: 'catalog' | 'rewards') {
+    mode = nextMode;
+    const isRewards = mode === 'rewards';
+    expModeCatalog.classList.toggle('active', !isRewards);
+    expModeRewards.classList.toggle('active', isRewards);
+
+    expTierFilterGroup.classList.toggle('is-hidden', !isRewards);
+    catMenusPill.classList.toggle('is-hidden', !isRewards);
+
+    if (!isRewards) {
+      filterTier = 'all';
+      tierPills.forEach((p) => p.classList.toggle('active', p.getAttribute('data-tier') === 'all'));
+      if (filterCat === 'Menus') {
+        filterCat = 'all';
+        catPills.forEach((p) => p.classList.toggle('active', p.getAttribute('data-cat') === 'all'));
+      }
+    }
+
+    optProtRatio.textContent = isRewards ? '⚡ Protéines / pt' : '⚡ Protéines / €';
+    optBestValue.textContent = isRewards ? '💰 Meilleur ROI (€/pt)' : '💸 Meilleur prix (€)';
+
+    renderExplorer();
+  }
+
+  function setGlobalMode(nextMode: 'catalog' | 'rewards') {
+    if (mode === nextMode) return;
+    applyMode(nextMode);
+    (window as any).__BK_MODE__ = nextMode;
+    window.dispatchEvent(new CustomEvent('bk:modechange', { detail: { mode: nextMode } }));
+  }
+
+  expModeCatalog.addEventListener('click', () => setGlobalMode('catalog'));
+  expModeRewards.addEventListener('click', () => setGlobalMode('rewards'));
+
+  window.addEventListener('bk:modechange', (e: Event) => {
+    const custom = e as CustomEvent<{ mode?: 'catalog' | 'rewards' }>;
+    const nextMode = custom.detail?.mode || ((window as any).__BK_MODE__ === 'rewards' ? 'rewards' : 'catalog');
+    if (nextMode !== mode) {
+      applyMode(nextMode);
+    }
+  });
+
+  // Weight sliders & presets
+  function syncWeightUI() {
+    wProtCost.value = String(weights.cost);
+    wProtQual.value = String(weights.qual);
+    wFiber.value = String(weights.fiber);
+    wCleanMacro.value = String(weights.macro);
+    wCooking.value = String(weights.cook);
+
+    valProtCost.textContent = `${weights.cost}%`;
+    valProtQual.textContent = `${weights.qual}%`;
+    valFiber.textContent = `${weights.fiber}%`;
+    valCleanMacro.textContent = `${weights.macro}%`;
+    valCooking.textContent = `${weights.cook}%`;
+
+    weightsSummaryText.textContent = `${weights.cost}% Prot/Coût · ${weights.qual}% Densité · ${weights.fiber}% Fibres · ${weights.macro}% Macros Clean · ${weights.cook}% Cuisson`;
+
+    recomputeAllScores();
+    renderExplorer();
+  }
+
+  function onSliderChange() {
+    weights.cost = parseInt(wProtCost.value, 10);
+    weights.qual = parseInt(wProtQual.value, 10);
+    weights.fiber = parseInt(wFiber.value, 10);
+    weights.macro = parseInt(wCleanMacro.value, 10);
+    weights.cook = parseInt(wCooking.value, 10);
+    weightPresetBtns.forEach((b) => b.classList.remove('active'));
+    syncWeightUI();
+  }
+
+  [wProtCost, wProtQual, wFiber, wCleanMacro, wCooking].forEach((sl) => {
+    sl.addEventListener('input', onSliderChange);
+  });
+
+  const PRESETS: Record<string, typeof weights> = {
+    default: { cost: 35, qual: 25, fiber: 15, macro: 25, cook: 100 },
+    protein: { cost: 55, qual: 35, fiber: 5, macro: 5, cook: 100 },
+    fiber: { cost: 15, qual: 20, fiber: 30, macro: 35, cook: 120 },
+    cheap: { cost: 65, qual: 15, fiber: 10, macro: 10, cook: 50 },
+  };
+
+  weightPresetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-preset') || 'default';
+      weights = { ...(PRESETS[key] || PRESETS.default) };
+      weightPresetBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      syncWeightUI();
+    });
+  });
+
+  weightsToggleBtn.addEventListener('click', () => {
+    const collapsed = weightsBody.classList.toggle('is-hidden');
+    weightsToggleBtn.textContent = collapsed ? 'Déplier ▼' : 'Replier ▲';
+    weightsToggleBtn.setAttribute('aria-expanded', String(!collapsed));
+  });
+
+  // Search, Filters, Sort, View
+  expSearchInput.addEventListener('input', () => {
+    searchQuery = expSearchInput.value;
+    expClearSearch.style.opacity = searchQuery ? '1' : '0';
+    renderExplorer();
+  });
+
+  expClearSearch.addEventListener('click', () => {
+    expSearchInput.value = '';
+    searchQuery = '';
+    expClearSearch.style.opacity = '0';
+    renderExplorer();
+  });
+
+  catPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      catPills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      filterCat = pill.getAttribute('data-cat') || 'all';
+      renderExplorer();
+    });
+  });
+
+  cookPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      cookPills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      filterCook = pill.getAttribute('data-cook') || 'all';
+      renderExplorer();
+    });
+  });
+
+  tierPills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      tierPills.forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      filterTier = pill.getAttribute('data-tier') || 'all';
+      renderExplorer();
+    });
+  });
+
+  expSortSelect.addEventListener('change', () => {
+    sortBy = expSortSelect.value;
+    renderExplorer();
+  });
+
+  expBtnGrid.addEventListener('click', () => {
+    viewMode = 'grid';
+    expBtnGrid.classList.add('active');
+    expBtnTable.classList.remove('active');
+    renderExplorer();
+  });
+
+  expBtnTable.addEventListener('click', () => {
+    viewMode = 'table';
+    expBtnTable.classList.add('active');
+    expBtnGrid.classList.remove('active');
+    renderExplorer();
+  });
+
+  expResetBtn.addEventListener('click', () => {
+    searchQuery = '';
+    expSearchInput.value = '';
+    expClearSearch.style.opacity = '0';
+    filterCat = 'all';
+    filterCook = 'all';
+    filterTier = 'all';
+    catPills.forEach((p) => p.classList.toggle('active', p.getAttribute('data-cat') === 'all'));
+    cookPills.forEach((p) => p.classList.toggle('active', p.getAttribute('data-cook') === 'all'));
+    tierPills.forEach((p) => p.classList.toggle('active', p.getAttribute('data-tier') === 'all'));
+    renderExplorer();
+  });
+
+  // Delegated click for Grid & Table (Compare toggle vs Detail modal)
+  expProductGrid.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const cmpBtn = target.closest('.cmp-toggle-btn') as HTMLElement | null;
+    if (cmpBtn) {
+      e.stopPropagation();
+      const id = cmpBtn.getAttribute('data-cmp-id');
+      if (id) toggleCompare(id);
+      return;
+    }
+    const card = target.closest('.exp-card') as HTMLElement | null;
+    if (card) {
+      const id = card.getAttribute('data-item-id');
       if (id) openDetailModal(id);
-    });
+    }
   });
 
-  modalClose.addEventListener('click', closeModal);
-  modal.addEventListener('click', (e) => {
-    if (e.target === modal) closeModal();
-  });
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && modal.classList.contains('active')) closeModal();
-  });
-
-  // Search input
-  searchInput.addEventListener('input', () => {
-    currentSearch = searchInput.value.trim().toLowerCase();
-    clearSearchBtn.style.display = currentSearch ? 'block' : 'none';
-    filterAndSort();
-  });
-
-  clearSearchBtn.addEventListener('click', () => {
-    searchInput.value = '';
-    currentSearch = '';
-    clearSearchBtn.style.display = 'none';
-    filterAndSort();
+  expTableBody.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const cmpBtn = target.closest('.cmp-toggle-btn') as HTMLElement | null;
+    if (cmpBtn) {
+      e.stopPropagation();
+      const id = cmpBtn.getAttribute('data-cmp-id');
+      if (id) toggleCompare(id);
+      return;
+    }
+    const row = target.closest('.tbl-row') as HTMLElement | null;
+    if (row) {
+      const id = row.getAttribute('data-item-id');
+      if (id) openDetailModal(id);
+    }
   });
 
-  // Tier pills
-  tierPills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      tierPills.forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      currentTier = pill.getAttribute('data-tier') || 'all';
-      filterAndSort();
-    });
+  // Compare Dock Events
+  compareSlots.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    const delBtn = target.closest('.cmp-chip-del') as HTMLElement | null;
+    if (delBtn) {
+      const key = delBtn.getAttribute('data-del-key');
+      if (key) {
+        compareMap.delete(key);
+        updateCompareDock();
+        renderExplorer();
+      }
+    }
   });
 
-  // Type pills
-  typePills.forEach(pill => {
-    pill.addEventListener('click', () => {
-      typePills.forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-      currentType = pill.getAttribute('data-type') || 'all';
-      filterAndSort();
-    });
+  compareClearBtn.addEventListener('click', () => {
+    compareMap.clear();
+    updateCompareDock();
+    renderExplorer();
   });
 
-  // Sort
-  sortSelect.addEventListener('change', () => {
-    currentSort = sortSelect.value;
-    filterAndSort();
+  compareLaunchBtn.addEventListener('click', openCompareModal);
+
+  // Modal Close Events
+  detailModalClose.addEventListener('click', closeModals);
+  compareModalClose.addEventListener('click', closeModals);
+  detailModal.addEventListener('click', (e) => {
+    if (e.target === detailModal) closeModals();
+  });
+  compareModal.addEventListener('click', (e) => {
+    if (e.target === compareModal) closeModals();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModals();
   });
 
-  // View switch
-  btnViewGrid.addEventListener('click', () => {
-    isTableView = false;
-    btnViewGrid.classList.add('active');
-    btnViewTable.classList.remove('active');
-    productGrid.style.display = 'grid';
-    tableWrap.style.display = 'none';
-  });
-
-  btnViewTable.addEventListener('click', () => {
-    isTableView = true;
-    btnViewTable.classList.add('active');
-    btnViewGrid.classList.remove('active');
-    productGrid.style.display = 'none';
-    tableWrap.style.display = 'block';
-    filterAndSort();
-  });
-
-  // Initial Filter
-  filterAndSort();
+  // Initial render
+  recomputeAllScores();
+  applyMode(mode);
 </script>
 
 <style>
   .explorer-section {
-    margin: 4.5rem 0 3rem;
+    padding: 3rem 0 2rem;
+    font-family: var(--font-sans, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif);
+    color: var(--text-primary, #f1f5f9);
   }
 
-  .explorer-header {
-    text-align: center;
-    max-width: 750px;
-    margin: 0 auto 2.5rem;
+  .font-mono {
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
   }
 
-  .section-badge {
+  .is-hidden {
+    display: none !important;
+  }
+
+  /* Header */
+  .exp-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .exp-badge {
     display: inline-block;
-    font-size: 0.72rem;
+    padding: 0.25rem 0.7rem;
+    border-radius: 9999px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    color: var(--accent-sky, #38bdf8);
+    font-size: 0.7rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--gold-400);
+    letter-spacing: 0.08em;
     margin-bottom: 0.5rem;
   }
 
-  .explorer-title {
-    font-size: clamp(1.8rem, 3.5vw, 2.5rem);
-    color: var(--cream-100);
-    margin-bottom: 0.6rem;
-  }
-
-  .explorer-subtitle {
-    font-size: 0.95rem;
-    color: var(--cream-400);
-    line-height: 1.6;
-  }
-
-  /* Control Center */
-  .control-center {
-    background: linear-gradient(180deg, rgba(24, 19, 15, 0.95) 0%, rgba(13, 10, 8, 0.98) 100%);
-    border: 1px solid var(--border-gold);
-    border-radius: var(--radius-lg);
-    padding: 1.75rem 1.5rem;
-    margin-bottom: 2.5rem;
-    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  .search-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    flex-wrap: wrap;
-  }
-
-  .search-input-wrap {
-    flex: 1;
-    min-width: 280px;
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-
-  .search-icon {
-    position: absolute;
-    left: 1.1rem;
-    font-size: 1.1rem;
-    pointer-events: none;
-    opacity: 0.7;
-  }
-
-  .search-input-wrap input {
-    width: 100%;
-    background: rgba(0, 0, 0, 0.45);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-full);
-    padding: 0.85rem 2.8rem 0.85rem 3rem;
-    font-size: 0.95rem;
-    color: var(--cream-100);
-    outline: none;
-    transition: all 0.25s ease;
-  }
-
-  .search-input-wrap input:focus {
-    border-color: var(--gold-400);
-    box-shadow: 0 0 20px rgba(245, 158, 11, 0.25);
-    background: rgba(0, 0, 0, 0.6);
-  }
-
-  .clear-btn {
-    position: absolute;
-    right: 1.1rem;
-    color: var(--text-muted);
-    font-size: 1rem;
-    display: none;
-    transition: color 0.2s;
-  }
-
-  .clear-btn:hover {
-    color: var(--cream-100);
-  }
-
-  .results-badge {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-full);
-    padding: 0.6rem 1.1rem;
-    font-size: 0.82rem;
-  }
-
-  .badge-num {
-    font-family: var(--font-mono);
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: var(--gold-400);
-  }
-
-  .badge-txt {
-    color: var(--cream-400);
-  }
-
-  /* Filters Bar */
-  .filters-bar {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-    flex-wrap: wrap;
-    border-top: 1px solid var(--border-subtle);
-    padding-top: 1.25rem;
-  }
-
-  .filter-group {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
-
-  .filter-label {
-    font-size: 0.78rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-muted);
-  }
-
-  .pill-group {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    flex-wrap: wrap;
-  }
-
-  .filter-pill {
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 0.35rem 0.8rem;
-    border-radius: var(--radius-full);
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-subtle);
-    color: var(--cream-300);
-    transition: all 0.2s ease;
-  }
-
-  .filter-pill:hover {
-    background: rgba(255, 255, 255, 0.08);
-    border-color: rgba(245, 158, 11, 0.3);
-  }
-
-  .filter-pill.active {
-    background: var(--gold-gradient);
-    color: #000;
-    font-weight: 700;
-    box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
-    border-color: var(--gold-400);
-  }
-
-  .sort-and-view {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    margin-left: auto;
-  }
-
-  .sort-wrap {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.82rem;
-    color: var(--cream-300);
-  }
-
-  .custom-select {
-    background: rgba(0, 0, 0, 0.5);
-    border: 1px solid var(--border-gold);
-    border-radius: 10px;
-    padding: 0.45rem 0.85rem;
-    color: var(--gold-300);
-    font-size: 0.82rem;
-    font-weight: 600;
-    outline: none;
-    cursor: pointer;
-  }
-
-  .view-switch {
-    display: flex;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    padding: 2px;
-  }
-
-  .view-btn {
-    font-size: 0.78rem;
-    font-weight: 600;
-    padding: 0.35rem 0.75rem;
-    border-radius: 6px;
-    color: var(--cream-400);
-    transition: all 0.2s ease;
-  }
-
-  .view-btn.active {
-    background: rgba(255, 255, 255, 0.1);
-    color: var(--cream-100);
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
-  }
-
-  /* Product Grid */
-  .product-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-    gap: 1.5rem;
-  }
-
-  .product-card {
-    background: linear-gradient(175deg, rgba(22, 17, 14, 0.9) 0%, rgba(12, 10, 8, 0.98) 100%);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    box-shadow: var(--shadow-card);
-    display: flex;
-    flex-direction: column;
-    cursor: pointer;
-    position: relative;
-    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
-  }
-
-  .product-card:hover {
-    transform: translateY(-5px);
-    border-color: rgba(245, 158, 11, 0.5);
-    box-shadow: var(--shadow-card-hover);
-  }
-
-  /* Card Visual */
-  .card-visual-wrap {
-    position: relative;
-    height: 180px;
-    background: radial-gradient(circle at 50% 60%, rgba(35, 25, 18, 0.8), rgba(10, 8, 7, 0.98));
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .product-halo {
-    position: absolute;
-    width: 140px;
-    height: 140px;
-    background: radial-gradient(circle, rgba(245, 158, 11, 0.18), transparent 70%);
-    border-radius: 50%;
-    pointer-events: none;
-    transition: transform 0.3s ease;
-  }
-
-  .product-card:hover .product-halo {
-    transform: scale(1.3);
-  }
-
-  .product-img {
-    position: relative;
-    max-width: 82%;
-    max-height: 82%;
-    object-fit: contain;
-    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
-    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.6));
-  }
-
-  .product-card:hover .product-img {
-    transform: scale(1.08) translateY(-4px);
-  }
-
-  .card-img-placeholder {
-    font-size: 3.5rem;
-  }
-
-  .floating-badges {
-    position: absolute;
-    top: 0.75rem;
-    left: 0.75rem;
-    display: flex;
-    gap: 0.4rem;
-  }
-
-  .badge-crown {
-    background: var(--gold-gradient);
-    color: #000;
-    font-size: 0.75rem;
+  .exp-title {
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+    font-size: clamp(1.65rem, 3vw, 2.25rem);
     font-weight: 800;
-    font-family: var(--font-mono);
-    padding: 0.25rem 0.55rem;
-    border-radius: var(--radius-full);
-    box-shadow: 0 2px 8px rgba(245, 158, 11, 0.4);
+    letter-spacing: -0.02em;
+    color: var(--text-primary, #f1f5f9);
+    margin-bottom: 0.3rem;
   }
 
-  .badge-menu-tag {
-    background: rgba(225, 29, 72, 0.85);
-    color: #fff;
-    font-size: 0.7rem;
-    font-weight: 800;
-    padding: 0.25rem 0.55rem;
-    border-radius: var(--radius-full);
-  }
-
-  .badge-grade {
-    font-size: 0.7rem;
-    font-weight: 800;
-    font-family: var(--font-mono);
-    padding: 0.25rem 0.55rem;
-    border-radius: var(--radius-full);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-  }
-
-  .grade-a {
-    background: #059669;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(5, 150, 105, 0.4);
-  }
-
-  .grade-b {
-    background: #10b981;
-    color: #000;
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
-  }
-
-  .grade-c {
-    background: #eab308;
-    color: #000;
-    box-shadow: 0 2px 8px rgba(234, 179, 8, 0.3);
-  }
-
-  .grade-d {
-    background: #f97316;
-    color: #000;
-    box-shadow: 0 2px 8px rgba(249, 115, 22, 0.3);
-  }
-
-  .grade-e {
-    background: #e11d48;
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(225, 29, 72, 0.4);
-  }
-
-  /* Card Content */
-  .card-content {
-    padding: 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    flex-grow: 1;
-  }
-
-  .card-category-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .card-category {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--cream-400);
-  }
-
-  .card-roi-pill {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--gold-400);
-    background: rgba(245, 158, 11, 0.1);
-    border: 1px solid rgba(245, 158, 11, 0.25);
-    padding: 0.15rem 0.5rem;
-    border-radius: 6px;
-  }
-
-  .card-title {
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: var(--cream-100);
-    line-height: 1.25;
-    min-height: 2.5rem;
-  }
-
-  .card-pricing-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding: 0.5rem 0.75rem;
-    background: rgba(0, 0, 0, 0.3);
-    border-radius: 8px;
-    border: 1px solid var(--border-subtle);
-  }
-
-  .pricing-col {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .p-label {
-    font-size: 0.68rem;
-    color: var(--text-muted);
-  }
-
-  .p-amount {
-    font-family: var(--font-mono);
-    font-size: 1.15rem;
-    font-weight: 700;
-    color: var(--emerald-400);
-  }
-
-  .p-amount-ks {
-    font-family: var(--font-mono);
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--cream-300);
-  }
-
-  .card-macros {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-
-  .macro-badge {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    font-weight: 600;
-    padding: 0.2rem 0.5rem;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-subtle);
-  }
-
-  .macro-kcal {
-    color: var(--flame-400);
-    border-color: rgba(225, 29, 72, 0.2);
-  }
-
-  .macro-prot {
-    color: var(--emerald-400);
-    border-color: rgba(16, 185, 129, 0.2);
-  }
-
-  .macro-fiber {
-    color: #f59e0b;
-    border-color: rgba(245, 158, 11, 0.25);
-  }
-
-  .macro-highlight {
-    background: rgba(16, 185, 129, 0.15);
-    color: var(--emerald-400);
-    border-color: rgba(16, 185, 129, 0.4);
-    font-weight: 700;
-  }
-
-  .macro-sat, .macro-sugar, .macro-salt {
-    color: var(--cream-300);
-  }
-
-  .macro-alert {
-    background: rgba(225, 29, 72, 0.15);
-    color: var(--flame-400);
-    border-color: rgba(225, 29, 72, 0.35);
-    font-weight: 700;
-  }
-
-  /* Score Bar */
-  .card-score-box {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-    margin-top: auto;
-    padding-top: 0.6rem;
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .score-line {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .score-title {
-    font-size: 0.72rem;
-    color: var(--text-muted);
-  }
-
-  .score-number {
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--cream-100);
-  }
-
-  .score-number small {
-    font-size: 0.65rem;
-    color: var(--text-muted);
-  }
-
-  .score-track {
-    width: 100%;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.06);
-    border-radius: 2px;
-    overflow: hidden;
-  }
-
-  .score-progress {
-    height: 100%;
-    background: var(--gold-gradient);
-    border-radius: 2px;
-  }
-
-  .card-footer-action {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 0.75rem;
-    font-weight: 600;
-    color: var(--gold-400);
-    padding-top: 0.3rem;
-  }
-
-  .inspect-arrow {
-    transition: transform 0.2s;
-  }
-
-  .product-card:hover .inspect-arrow {
-    transform: translateX(4px);
-  }
-
-  /* Precision Table View */
-  .table-container {
-    background: linear-gradient(180deg, rgba(20, 16, 13, 0.95) 0%, rgba(10, 8, 7, 0.98) 100%);
-    border: 1px solid var(--border-gold);
-    border-radius: var(--radius-lg);
-    overflow-x: auto;
-    box-shadow: var(--shadow-card);
-  }
-
-  .precision-table {
-    width: 100%;
-    border-collapse: collapse;
-    text-align: left;
-    font-size: 0.85rem;
-  }
-
-  .precision-table th {
-    padding: 1rem 1.25rem;
-    background: rgba(0, 0, 0, 0.5);
-    border-bottom: 1px solid var(--border-gold);
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--gold-400);
-    white-space: nowrap;
-  }
-
-  .precision-table td {
-    padding: 0.85rem 1.25rem;
-    border-bottom: 1px solid var(--border-subtle);
-    color: var(--cream-200);
-    vertical-align: middle;
-  }
-
-  :global(.precision-table tr.table-row-item) {
-    cursor: pointer;
-    transition: background 0.2s ease;
-  }
-
-  :global(.precision-table tr.table-row-item:hover) {
-    background: rgba(245, 158, 11, 0.08);
-  }
-
-  :global(.t-prod-cell) {
-    display: flex;
-    align-items: center;
-    gap: 0.85rem;
-  }
-
-  :global(.t-thumb) {
-    width: 40px;
-    height: 40px;
-    object-fit: contain;
-    background: rgba(0, 0, 0, 0.3);
-    border-radius: 6px;
-    padding: 2px;
-  }
-
-  :global(.t-name) {
-    display: block;
-    color: var(--cream-100);
-    font-size: 0.88rem;
-  }
-
-  :global(.t-sub) {
-    font-size: 0.72rem;
-    color: var(--text-muted);
-  }
-
-  :global(.t-badge) {
-    background: var(--gold-gradient);
-    color: #000;
-    font-size: 0.72rem;
-    font-weight: 800;
-    font-family: var(--font-mono);
-    padding: 0.2rem 0.5rem;
-    border-radius: 999px;
-  }
-
-  :global(.font-mono) {
-    font-family: var(--font-mono);
-  }
-  :global(.font-bold) {
-    font-weight: 700;
-  }
-  :global(.text-gold) {
-    color: var(--gold-400);
-    font-weight: 700;
-  }
-  :global(.text-emerald) {
-    color: var(--emerald-400);
-    font-weight: 600;
-  }
-  :global(.text-flame) {
-    color: var(--flame-400);
-  }
-  :global(.text-center) {
-    text-align: center;
-  }
-  :global(.text-right) {
-    text-align: right;
-  }
-
-  :global(.grade-pill) {
-    font-size: 0.72rem;
-    font-weight: 800;
-    font-family: var(--font-mono);
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-    display: inline-block;
-  }
-  :global(.grade-pill.grade-a) {
-    background: #059669;
-    color: #fff;
-  }
-  :global(.grade-pill.grade-b) {
-    background: #10b981;
-    color: #000;
-  }
-  :global(.grade-pill.grade-c) {
-    background: #eab308;
-    color: #000;
-  }
-  :global(.grade-pill.grade-d) {
-    background: #f97316;
-    color: #000;
-  }
-  :global(.grade-pill.grade-e) {
-    background: #e11d48;
-    color: #fff;
-  }
-
-  /* Modal Dialog */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.85);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    z-index: 1000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 1.5rem;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-  }
-
-  .modal-backdrop.active {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .modal-dialog {
-    background: linear-gradient(165deg, #18130f 0%, #0c0a08 100%);
-    border: 1px solid var(--border-gold);
-    border-radius: var(--radius-lg);
-    width: 100%;
-    max-width: 880px;
-    max-height: 90vh;
-    overflow-y: auto;
-    position: relative;
-    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9), 0 0 40px rgba(245, 158, 11, 0.15);
-    padding: 2.25rem;
-    transform: scale(0.95);
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .modal-backdrop.active .modal-dialog {
-    transform: scale(1);
-  }
-
-  .modal-close-btn {
-    position: absolute;
-    top: 1.25rem;
-    right: 1.25rem;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid var(--border-subtle);
-    color: var(--cream-200);
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    font-size: 1.4rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: all 0.2s ease;
-    cursor: pointer;
-  }
-
-  .modal-close-btn:hover {
-    background: rgba(225, 29, 72, 0.2);
-    color: var(--flame-400);
-    border-color: var(--flame-500);
-  }
-
-  /* Modal Interior Layout (Injected via JS) */
-  :global(.modal-grid) {
-    display: grid;
-    grid-template-columns: 1fr 1.35fr;
-    gap: 2rem;
-  }
-
-  :global(.modal-showcase) {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-
-  :global(.modal-img-wrap) {
-    width: 100%;
-    height: 220px;
-    background: radial-gradient(circle at 50% 50%, rgba(38, 28, 20, 0.8), rgba(12, 10, 8, 0.95));
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-subtle);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 1.25rem;
-  }
-
-  :global(.modal-img) {
-    max-width: 85%;
-    max-height: 85%;
-    object-fit: contain;
-    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7));
-  }
-
-  :global(.modal-tier-tag) {
-    font-size: 0.75rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    color: var(--gold-400);
-    margin-bottom: 0.4rem;
-  }
-
-  :global(.modal-name) {
-    font-size: 1.5rem;
-    color: var(--cream-100);
-    line-height: 1.2;
-    margin-bottom: 0.75rem;
-  }
-
-  :global(.modal-price-display) {
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
-  }
-
-  :global(.m-price-val) {
-    font-family: var(--font-mono);
-    font-size: 1.6rem;
-    font-weight: 800;
-    color: var(--emerald-400);
-  }
-
-  :global(.m-roi-pill) {
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: var(--gold-400);
-    background: rgba(245, 158, 11, 0.12);
-    border: 1px solid rgba(245, 158, 11, 0.3);
-    padding: 0.25rem 0.65rem;
-    border-radius: var(--radius-full);
-  }
-
-  :global(.modal-afford-card) {
-    width: 100%;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid var(--border-gold);
-    border-radius: var(--radius-md);
-    padding: 1rem;
-    text-align: left;
-  }
-
-  :global(.afford-title) {
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--gold-300);
-    margin-bottom: 0.35rem;
-  }
-
-  :global(.afford-desc) {
-    font-size: 0.85rem;
-    color: var(--cream-300);
-    line-height: 1.5;
-  }
-
-  :global(.afford-desc strong) {
-    color: var(--cream-100);
-  }
-
-  /* Right Column */
-  :global(.modal-analysis) {
-    display: flex;
-    flex-direction: column;
-    gap: 1.35rem;
-  }
-
-  :global(.student-verdict-box) {
-    border-radius: var(--radius-md);
-    padding: 1rem 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  :global(.sv-win) {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(16, 185, 129, 0.08));
-    border: 1px solid var(--gold-400);
-  }
-
-  :global(.sv-loss) {
-    background: linear-gradient(135deg, rgba(225, 29, 72, 0.12), rgba(30, 15, 15, 0.9));
-    border: 1px solid var(--flame-500);
-  }
-
-  :global(.sv-neutral) {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid var(--border-subtle);
-  }
-
-  :global(.sv-header) {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: var(--cream-100);
-  }
-
-  :global(.sv-text) {
-    font-size: 0.82rem;
-    color: var(--cream-300);
-    line-height: 1.5;
-  }
-
-  :global(.m-block-title) {
-    font-size: 0.82rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--cream-400);
-    margin-bottom: 0.75rem;
-  }
-
-  :global(.vigilance-grid) {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 0.75rem;
-    margin-bottom: 0.5rem;
-  }
-
-  :global(.vigilance-card) {
-    background: rgba(0, 0, 0, 0.35);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    padding: 0.75rem 0.85rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  :global(.vigilance-card.vc-alert) {
-    border-color: rgba(225, 29, 72, 0.5);
-    background: linear-gradient(135deg, rgba(225, 29, 72, 0.08), rgba(0, 0, 0, 0.4));
-  }
-
-  :global(.vigilance-card.vc-ok) {
-    border-color: rgba(245, 158, 11, 0.3);
-  }
-
-  :global(.vigilance-card.vc-good) {
-    border-color: rgba(16, 185, 129, 0.5);
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(0, 0, 0, 0.4));
-  }
-
-  :global(.vigilance-card.vc-dim) {
-    opacity: 0.75;
-  }
-
-  :global(.vc-top) {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-  }
-
-  :global(.vc-icon) {
+  .exp-subtitle {
     font-size: 0.9rem;
+    color: var(--text-secondary, #94a3b8);
+    max-width: 680px;
   }
 
-  :global(.vc-title) {
+  .exp-mode-switch {
+    display: inline-flex;
+    padding: 0.3rem;
+    background: var(--bg-surface, #111827);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 13px;
+    gap: 0.3rem;
+  }
+
+  .exp-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 1rem;
+    border-radius: 9px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text-secondary, #94a3b8);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .exp-mode-btn:hover {
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .exp-mode-btn.active[data-exp-mode='catalog'] {
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent-sky, #38bdf8);
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+  }
+
+  .exp-mode-btn.active[data-exp-mode='rewards'] {
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--accent-amber, #f59e0b);
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35);
+  }
+
+  .exp-mode-cnt {
     font-size: 0.72rem;
+    padding: 0.1rem 0.42rem;
+    border-radius: 9999px;
+    background: var(--bg-deep, #0b0f17);
+  }
+
+  /* Live Weights Panel */
+  .weights-panel {
+    background: var(--bg-surface, #111827);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .weights-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .weights-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .weights-icon {
+    font-size: 1.35rem;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .weights-title {
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+    font-size: 0.96rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--cream-400);
+    color: var(--text-primary, #f1f5f9);
   }
 
-  :global(.vc-val) {
-    font-family: var(--font-mono);
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: var(--cream-100);
+  .weights-sub {
+    font-size: 0.76rem;
+    color: var(--text-secondary, #94a3b8);
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
   }
 
-  :global(.vc-sub) {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    color: var(--text-muted);
-  }
-
-  :global(.vc-status-pill) {
-    font-size: 0.68rem;
-    font-weight: 700;
-    margin-top: 0.2rem;
-    color: var(--cream-300);
-  }
-
-  :global(.vc-alert .vc-status-pill) {
-    color: var(--flame-400);
-  }
-
-  :global(.vc-good .vc-status-pill) {
-    color: var(--emerald-400);
-  }
-
-  :global(.macro-grid-4) {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
+  .weights-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 0.6rem;
   }
 
-  :global(.macro-cell) {
-    background: rgba(0, 0, 0, 0.3);
-    border: 1px solid var(--border-subtle);
+  .weight-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .wp-btn {
+    padding: 0.34rem 0.7rem;
     border-radius: 8px;
-    padding: 0.6rem 0.5rem;
-    display: flex;
-    flex-direction: column;
-    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: var(--bg-card, #161f30);
+    color: var(--text-secondary, #94a3b8);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    cursor: pointer;
+    transition: all 0.15s ease;
   }
 
-  :global(.mc-lbl) {
-    font-size: 0.68rem;
-    color: var(--text-muted);
+  .wp-btn:hover {
+    color: var(--text-primary, #f1f5f9);
+    border-color: rgba(148, 163, 184, 0.4);
   }
 
-  :global(.mc-val) {
-    font-family: var(--font-mono);
-    font-size: 0.95rem;
+  .wp-btn.active {
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--accent-emerald, #10b981);
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+
+  .weights-toggle-btn {
+    padding: 0.34rem 0.7rem;
+    border-radius: 8px;
+    font-size: 0.75rem;
     font-weight: 700;
-    color: var(--cream-100);
-    margin-top: 0.15rem;
+    background: var(--bg-deep, #0b0f17);
+    color: var(--text-secondary, #94a3b8);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    cursor: pointer;
   }
 
-  :global(.gauge-row) {
+  .weights-body {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+  }
+
+  .weights-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .w-slider-card {
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 12px;
+    padding: 0.7rem 0.8rem;
+  }
+
+  .w-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-bottom: 0.45rem;
+  }
+
+  .w-head label {
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .w-val {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .w-range {
+    width: 100%;
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--bg-deep, #0b0f17);
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .w-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--accent-emerald, #10b981);
+    border: 2px solid var(--bg-deep, #0b0f17);
+    cursor: pointer;
+  }
+
+  .w-sky::-webkit-slider-thumb { background: var(--accent-sky, #38bdf8); }
+  .w-amber::-webkit-slider-thumb { background: var(--accent-amber, #f59e0b); }
+
+  /* Control Center */
+  .control-center {
+    background: var(--bg-surface, #111827);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 16px;
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1.5rem;
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    margin-bottom: 0.65rem;
+    gap: 0.95rem;
   }
 
-  :global(.gauge-head) {
+  .cc-top-row {
     display: flex;
+    align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+  }
+
+  .search-box {
+    flex: 1;
+    min-width: 240px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search-ico {
+    position: absolute;
+    left: 0.85rem;
+    font-size: 0.9rem;
+    pointer-events: none;
+  }
+
+  #expSearchInput {
+    width: 100%;
+    padding: 0.62rem 2.2rem 0.62rem 2.4rem;
+    border-radius: 11px;
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    color: var(--text-primary, #f1f5f9);
+    font-size: 0.86rem;
+    outline: none;
+  }
+
+  #expSearchInput:focus {
+    border-color: var(--accent-sky, #38bdf8);
+  }
+
+  .clear-search-btn {
+    position: absolute;
+    right: 0.7rem;
+    color: var(--text-secondary, #94a3b8);
+    font-size: 0.85rem;
+    opacity: 0;
+    transition: opacity 0.15s;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  .cc-right-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+  }
+
+  .results-pill {
+    padding: 0.45rem 0.85rem;
+    border-radius: 10px;
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
     font-size: 0.78rem;
-    color: var(--cream-300);
+    font-weight: 700;
+    color: var(--accent-emerald, #10b981);
+    display: inline-flex;
+    gap: 0.35rem;
+  }
+
+  .sort-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-select {
+    padding: 0.48rem 0.75rem;
+    border-radius: 10px;
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    color: var(--text-primary, #f1f5f9);
+    font-size: 0.8rem;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .view-toggle {
+    display: inline-flex;
+    padding: 0.22rem;
+    border-radius: 10px;
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+  }
+
+  .vt-btn {
+    padding: 0.38rem 0.75rem;
+    border-radius: 7px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-secondary, #94a3b8);
+    background: transparent;
+    border: none;
+    cursor: pointer;
+  }
+
+  .vt-btn.active {
+    background: var(--bg-card, #161f30);
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .cc-filters-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+  }
+
+  .filter-line-split {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    align-items: center;
+  }
+
+  .filter-line {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .fl-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .fl-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .f-pill {
+    padding: 0.3rem 0.72rem;
+    border-radius: 9999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    background: var(--bg-deep, #0b0f17);
+    color: var(--text-secondary, #94a3b8);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .f-pill:hover {
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .f-pill.active {
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent-sky, #38bdf8);
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+
+  /* Grid & Dynamic Cards (:global for innerHTML) */
+  .exp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 1.1rem;
+  }
+
+  .exp-grid :global(.exp-card) {
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 16px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    cursor: pointer;
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .exp-grid :global(.exp-card:hover) {
+    transform: translateY(-3px);
+    border-color: rgba(56, 189, 248, 0.45);
+    box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.7);
+  }
+
+  .exp-grid :global(.exp-card.is-compared) {
+    border-color: var(--accent-emerald, #10b981);
+    box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.4);
+  }
+
+  .exp-grid :global(.card-top-bar) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .exp-grid :global(.card-badges-left) {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  :global(.pill-cook) {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.18rem 0.5rem;
+    border-radius: 6px;
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  :global(.cook-grilled) { background: rgba(16, 185, 129, 0.15); color: var(--accent-emerald, #10b981); }
+  :global(.cook-fried) { background: rgba(244, 63, 94, 0.15); color: var(--accent-rose, #f43f5e); }
+  :global(.cook-fresh) { background: rgba(56, 189, 248, 0.15); color: var(--accent-sky, #38bdf8); }
+  :global(.cook-other) { background: rgba(148, 163, 184, 0.14); color: var(--text-secondary, #94a3b8); }
+
+  :global(.grade-pill) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 0.35rem;
+    border-radius: 5px;
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.68rem;
+    font-weight: 800;
+  }
+
+  :global(.grade-a) { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+  :global(.grade-b) { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
+  :global(.grade-c) { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
+  :global(.grade-d) { background: rgba(249, 115, 22, 0.2); color: #fb923c; }
+  :global(.grade-e), :global(.grade-na) { background: rgba(244, 63, 94, 0.2); color: #fb7185; }
+
+  .exp-grid :global(.badge-crown) {
+    padding: 0.18rem 0.52rem;
+    border-radius: 9999px;
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--accent-amber, #f59e0b);
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+
+  .exp-grid :global(.badge-student-2e) {
+    padding: 0.18rem 0.5rem;
+    border-radius: 6px;
+    background: rgba(245, 158, 11, 0.14);
+    color: var(--accent-amber, #f59e0b);
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  .exp-grid :global(.badge-cat-tag) {
+    font-size: 0.68rem;
+    color: var(--text-secondary, #94a3b8);
     font-weight: 600;
   }
 
-  :global(.gauge-bar) {
-    width: 100%;
-    height: 6px;
-    background: rgba(255, 255, 255, 0.08);
-    border-radius: 3px;
+  .exp-grid :global(.card-img-stage) {
+    position: relative;
+    height: 120px;
+    background: radial-gradient(circle at center, rgba(56, 189, 248, 0.08), rgba(11, 15, 23, 0.6));
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.5rem;
+  }
+
+  .exp-grid :global(.card-img) {
+    max-width: 82%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .exp-grid :global(.card-img-fallback) {
+    font-size: 2.5rem;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .exp-grid :global(.card-live-score) {
+    position: absolute;
+    bottom: 0.5rem;
+    right: 0.5rem;
+    padding: 0.22rem 0.52rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 800;
+    background: rgba(11, 15, 23, 0.9);
+    border: 1px solid currentColor;
+  }
+
+  :global(.sc-emerald) { color: var(--accent-emerald, #10b981); }
+  :global(.sc-sky) { color: var(--accent-sky, #38bdf8); }
+  :global(.sc-amber) { color: var(--accent-amber, #f59e0b); }
+  :global(.sc-rose) { color: var(--accent-rose, #f43f5e); }
+
+  .exp-grid :global(.card-body) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    flex: 1;
+  }
+
+  .exp-grid :global(.card-cat-line) {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.71rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-grid :global(.card-name) {
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .exp-grid :global(.card-price-row) {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0.45rem 0.65rem;
+    background: var(--bg-deep, #0b0f17);
+    border-radius: 9px;
+  }
+
+  .exp-grid :global(.cp-lbl) {
+    display: block;
+    font-size: 0.64rem;
+    text-transform: uppercase;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-grid :global(.cp-val) {
+    font-size: 0.92rem;
+    font-weight: 800;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .exp-grid :global(.cp-val-accent) {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--accent-sky, #38bdf8);
+  }
+
+  .exp-grid :global(.card-macros-grid) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+
+  .exp-grid :global(.cm-chip) {
+    font-size: 0.71rem;
+    padding: 0.24rem 0.45rem;
+    border-radius: 6px;
+    background: var(--bg-surface, #111827);
+    color: var(--text-secondary, #94a3b8);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.12));
+  }
+
+  .exp-grid :global(.cm-prot) { color: var(--accent-emerald, #10b981); font-weight: 700; }
+  .exp-grid :global(.cm-good) { color: var(--accent-sky, #38bdf8); }
+  .exp-grid :global(.cm-warn) { color: var(--accent-rose, #f43f5e); }
+
+  .exp-grid :global(.csb-track) {
+    height: 5px;
+    border-radius: 9999px;
+    background: var(--bg-deep, #0b0f17);
     overflow: hidden;
   }
 
-  :global(.gauge-fill) {
+  .exp-grid :global(.csb-fill) {
     height: 100%;
-    border-radius: 3px;
+    border-radius: 9999px;
+    background: currentColor;
   }
 
-  @media (max-width: 800px) {
-    :global(.modal-grid) {
-      grid-template-columns: 1fr;
-    }
-    :global(.macro-grid-4) {
-      grid-template-columns: repeat(2, 1fr);
+  .exp-grid :global(.card-actions-row) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 0.3rem;
+  }
+
+  .exp-grid :global(.card-detail-hint) {
+    font-size: 0.74rem;
+    color: var(--text-secondary, #94a3b8);
+    font-weight: 600;
+  }
+
+  :global(.cmp-toggle-btn) {
+    padding: 0.3rem 0.65rem;
+    border-radius: 8px;
+    font-size: 0.73rem;
+    font-weight: 700;
+    background: var(--bg-deep, #0b0f17);
+    color: var(--text-secondary, #94a3b8);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  :global(.cmp-toggle-btn:hover) {
+    color: var(--text-primary, #f1f5f9);
+    border-color: var(--accent-emerald, #10b981);
+  }
+
+  :global(.cmp-toggle-btn.active) {
+    background: rgba(16, 185, 129, 0.18);
+    color: var(--accent-emerald, #10b981);
+    border-color: var(--accent-emerald, #10b981);
+  }
+
+  /* Table View */
+  .exp-table-wrap {
+    background: var(--bg-surface, #111827);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 16px;
+    overflow-x: auto;
+  }
+
+  .exp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+
+  .exp-table :global(th) {
+    text-align: left;
+    padding: 0.75rem 0.7rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary, #94a3b8);
+    background: var(--bg-deep, #0b0f17);
+    border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    white-space: nowrap;
+  }
+
+  .exp-table :global(td) {
+    padding: 0.6rem 0.7rem;
+    border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.1));
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .exp-table :global(.tbl-row) {
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .exp-table :global(.tbl-row:hover) {
+    background: rgba(56, 189, 248, 0.06);
+  }
+
+  .exp-table :global(.tbl-row.is-compared) {
+    background: rgba(16, 185, 129, 0.08);
+  }
+
+  .exp-table :global(.tbl-prod-cell) {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .exp-table :global(.tbl-thumb) {
+    width: 30px;
+    height: 24px;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .exp-table :global(.tbl-name) {
+    font-weight: 700;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .exp-table :global(.tbl-stu-tag) {
+    font-size: 0.65rem;
+    font-weight: 800;
+    padding: 0.1rem 0.32rem;
+    border-radius: 5px;
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--accent-amber, #f59e0b);
+  }
+
+  .exp-table :global(.tbl-cat) {
+    font-size: 0.74rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-table :global(.tbl-crown) {
+    color: var(--accent-amber, #f59e0b);
+    font-weight: 700;
+  }
+
+  .exp-table :global(.tbl-score) {
+    font-weight: 800;
+  }
+
+  :global(.text-right) { text-align: right !important; }
+  :global(.text-center) { text-align: center !important; }
+  :global(.val-emerald) { color: var(--accent-emerald, #10b981) !important; }
+  :global(.val-sky) { color: var(--accent-sky, #38bdf8) !important; }
+  :global(.val-amber) { color: var(--accent-amber, #f59e0b) !important; }
+  :global(.val-rose) { color: var(--accent-rose, #f43f5e) !important; }
+
+  /* Empty State */
+  .exp-empty {
+    padding: 3rem 1rem;
+    text-align: center;
+    background: var(--bg-surface, #111827);
+    border: 1px dashed var(--border-subtle, rgba(148, 163, 184, 0.25));
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .reset-filters-btn {
+    padding: 0.5rem 1rem;
+    border-radius: 9px;
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent-sky, #38bdf8);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Floating Compare Dock */
+  .compare-dock {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 950;
+    width: min(94vw, 860px);
+    background: rgba(17, 24, 39, 0.96);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    border-radius: 16px;
+    padding: 0.75rem 1rem;
+    box-shadow: 0 20px 45px rgba(0, 0, 0, 0.75);
+  }
+
+  .compare-dock-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .compare-slots {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    flex: 1;
+  }
+
+  .compare-slots :global(.cmp-chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 9px;
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    font-size: 0.76rem;
+    font-weight: 600;
+  }
+
+  .compare-slots :global(.cmp-chip-img) {
+    width: 24px;
+    height: 20px;
+    object-fit: contain;
+  }
+
+  .compare-slots :global(.cmp-chip-name) {
+    max-width: 145px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .compare-slots :global(.cmp-chip-mode) {
+    font-size: 0.7rem;
+  }
+
+  .compare-slots :global(.cmp-chip-del) {
+    color: var(--text-secondary, #94a3b8);
+    font-size: 0.75rem;
+    cursor: pointer;
+    background: none;
+    border: none;
+  }
+
+  .compare-slots :global(.cmp-chip-del:hover) {
+    color: var(--accent-rose, #f43f5e);
+  }
+
+  .compare-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .cmp-clear-btn {
+    padding: 0.45rem 0.8rem;
+    border-radius: 9px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary, #94a3b8);
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.2));
+    cursor: pointer;
+  }
+
+  .cmp-launch-btn {
+    padding: 0.48rem 1rem;
+    border-radius: 9px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    background: var(--accent-emerald, #10b981);
+    color: #0b0f17;
+    border: none;
+    cursor: pointer;
+  }
+
+  .cmp-launch-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* Modals */
+  .exp-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    background: rgba(5, 8, 15, 0.82);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+
+  .exp-modal-backdrop.open {
+    display: flex;
+  }
+
+  .exp-modal-dialog {
+    position: relative;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: var(--bg-surface, #111827);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
+  }
+
+  .detail-dialog { max-width: 780px; }
+  .compare-dialog { max-width: 960px; }
+
+  .exp-modal-close {
+    position: sticky;
+    top: 0;
+    float: right;
+    width: 32px;
+    height: 32px;
+    border-radius: 9999px;
+    background: var(--bg-card, #161f30);
+    color: var(--text-primary, #f1f5f9);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+    cursor: pointer;
+    z-index: 5;
+  }
+
+  /* Detail Modal Content (:global) */
+  .exp-modal-body :global(.dm-top) {
+    display: flex;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+
+  .exp-modal-body :global(.dm-img-box) {
+    width: 150px;
+    height: 120px;
+    border-radius: 14px;
+    background: var(--bg-deep, #0b0f17);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    padding: 0.5rem;
+  }
+
+  .exp-modal-body :global(.dm-img) {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .exp-modal-body :global(.dm-head-info) {
+    flex: 1;
+    min-width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .exp-modal-body :global(.dm-badges) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .exp-modal-body :global(.dm-cat-badge),
+  .exp-modal-body :global(.dm-est-badge) {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0.16rem 0.5rem;
+    border-radius: 6px;
+    background: var(--bg-card, #161f30);
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-modal-body :global(.dm-est-badge) {
+    color: var(--accent-sky, #38bdf8);
+    background: rgba(56, 189, 248, 0.12);
+  }
+
+  .exp-modal-body :global(.dm-title) {
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+    font-size: 1.45rem;
+    font-weight: 800;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .exp-modal-body :global(.dm-score-hero) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.85rem;
+    margin-top: 0.25rem;
+  }
+
+  .exp-modal-body :global(.dm-score-pill) {
+    padding: 0.35rem 0.7rem;
+    border-radius: 10px;
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid currentColor;
+    font-size: 1.25rem;
+    font-weight: 800;
+  }
+
+  .exp-modal-body :global(.dm-score-pill small) {
+    font-size: 0.72rem;
+    opacity: 0.75;
+  }
+
+  .exp-modal-body :global(.dm-score-meta) {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.76rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-modal-body :global(.dm-score-meta strong) {
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .exp-modal-body :global(.dm-cmp-btn) {
+    margin-left: auto;
+    padding: 0.45rem 0.85rem;
+    border-radius: 9px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: var(--bg-card, #161f30);
+    color: var(--text-primary, #f1f5f9);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+    cursor: pointer;
+  }
+
+  .exp-modal-body :global(.dm-cmp-btn.active) {
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--accent-emerald, #10b981);
+    border-color: var(--accent-emerald, #10b981);
+  }
+
+  .exp-modal-body :global(.dm-pricing-grid) {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+
+  .exp-modal-body :global(.dm-p-box) {
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 10px;
+    padding: 0.65rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .exp-modal-body :global(.dm-p-lbl) {
+    font-size: 0.66rem;
+    text-transform: uppercase;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-modal-body :global(.dm-p-val) {
+    font-size: 0.9rem;
+    font-weight: 800;
+  }
+
+  .exp-modal-body :global(.dm-alert-note) {
+    padding: 0.65rem 0.85rem;
+    border-radius: 10px;
+    background: rgba(244, 63, 94, 0.12);
+    border: 1px solid rgba(244, 63, 94, 0.3);
+    color: #fda4af;
+    font-size: 0.78rem;
+    margin-bottom: 1rem;
+  }
+
+  .exp-modal-body :global(.dm-section) {
+    margin-top: 1.1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+  }
+
+  .exp-modal-body :global(.dm-sec-title) {
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary, #94a3b8);
+    margin-bottom: 0.75rem;
+  }
+
+  .exp-modal-body :global(.dm-macros-grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.5rem;
+  }
+
+  .exp-modal-body :global(.dm-macro) {
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.14));
+    border-radius: 9px;
+    padding: 0.5rem 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.72rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-modal-body :global(.dm-macro strong) {
+    font-size: 0.88rem;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .exp-modal-body :global(.dm-subs-list) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .exp-modal-body :global(.dm-sub-head) {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .exp-modal-body :global(.dm-sub-head small) {
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-modal-body :global(.dm-sub-track) {
+    height: 7px;
+    border-radius: 9999px;
+    background: var(--bg-deep, #0b0f17);
+    overflow: hidden;
+  }
+
+  .exp-modal-body :global(.dm-sub-fill) {
+    height: 100%;
+    border-radius: 9999px;
+  }
+
+  .exp-modal-body :global(.fill-sky) { background: var(--accent-sky, #38bdf8); }
+  .exp-modal-body :global(.fill-emerald) { background: var(--accent-emerald, #10b981); }
+
+  .exp-modal-body :global(.dm-cook-bonus-row) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.55rem 0.75rem;
+    border-radius: 9px;
+    background: var(--bg-deep, #0b0f17);
+    font-size: 0.8rem;
+  }
+
+  .exp-modal-body :global(.dm-tip-box) {
+    padding: 0.65rem 0.85rem;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.28);
+    color: var(--text-primary, #f1f5f9);
+    font-size: 0.8rem;
+    line-height: 1.45;
+    margin-top: 0.85rem;
+  }
+
+  .exp-modal-body :global(.dm-ing-list) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .exp-modal-body :global(.dm-desc) {
+    font-size: 0.78rem;
+    color: var(--text-secondary, #94a3b8);
+    line-height: 1.45;
+    margin: 0.35rem 0 0.5rem;
+  }
+
+  .exp-modal-body :global(.dm-ing-chip) {
+    font-size: 0.72rem;
+    padding: 0.22rem 0.55rem;
+    border-radius: 6px;
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-modal-body :global(.dm-ing-chip.ing-steak) {
+    background: rgba(16, 185, 129, 0.14);
+    border-color: rgba(16, 185, 129, 0.38);
+    color: #34d399;
+    font-weight: 600;
+  }
+
+  .exp-modal-body :global(.dm-ing-chip.ing-veggie) {
+    background: rgba(132, 204, 22, 0.12);
+    border-color: rgba(132, 204, 22, 0.32);
+    color: #a3e635;
+  }
+
+  .exp-modal-body :global(.dm-ing-chip.ing-sauce) {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #fbbf24;
+  }
+
+  .exp-modal-body :global(.cmp-tip-cell) {
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+    font-size: 0.73rem;
+    line-height: 1.4;
+    color: var(--text-secondary, #94a3b8);
+    display: block;
+    min-width: 170px;
+  }
+
+  .exp-modal-body :global(.dm-allergens) {
+    margin-top: 0.55rem;
+    font-size: 0.72rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  /* Compare Modal Table (:global) */
+  .exp-modal-body :global(.cmp-modal-head) {
+    margin-bottom: 1rem;
+  }
+
+  .exp-modal-body :global(.cmp-modal-tag) {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--accent-emerald, #10b981);
+  }
+
+  .exp-modal-body :global(.cmp-modal-title) {
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+    font-size: 1.35rem;
+    font-weight: 800;
+    margin: 0.2rem 0;
+  }
+
+  .exp-modal-body :global(.cmp-modal-sub) {
+    font-size: 0.82rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-modal-body :global(.cmp-table-scroll) {
+    overflow-x: auto;
+  }
+
+  .exp-modal-body :global(.cmp-table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .exp-modal-body :global(.cmp-table th),
+  .exp-modal-body :global(.cmp-table td) {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.14));
+  }
+
+  .exp-modal-body :global(.cmp-metric-col) {
+    text-align: left;
+    color: var(--text-secondary, #94a3b8);
+    width: 190px;
+  }
+
+  .exp-modal-body :global(.cmp-th-prod) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    text-align: center;
+  }
+
+  .exp-modal-body :global(.cmp-th-img) {
+    width: 72px;
+    height: 54px;
+    object-fit: contain;
+  }
+
+  .exp-modal-body :global(.cmp-th-name) {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .exp-modal-body :global(.cmp-th-cat) {
+    font-size: 0.7rem;
+    color: var(--text-secondary, #94a3b8);
+    font-weight: 500;
+  }
+
+  .exp-modal-body :global(.cmp-row-lbl) {
+    font-weight: 600;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .exp-modal-body :global(.cmp-row-val) {
+    text-align: center;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .exp-modal-body :global(.cmp-winner) {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--accent-emerald, #10b981);
+    font-weight: 800;
+    border-radius: 6px;
+  }
+
+  @media (max-width: 1100px) {
+    .weights-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 640px) {
-    .control-center {
-      padding: 1.25rem 1rem;
+    .weights-grid {
+      grid-template-columns: 1fr;
     }
-    .filters-bar {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    .sort-and-view {
-      margin-left: 0;
-      width: 100%;
-      justify-content: space-between;
+    .exp-modal-body :global(.dm-pricing-grid) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

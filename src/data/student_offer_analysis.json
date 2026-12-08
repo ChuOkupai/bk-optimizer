@@ -1,10 +1,30 @@
 {
-  "description": "Comparatif d'utilisation des couronnes vs Offre Étudiante (1 Menu acheté = burger identique ou au choix à 2€)",
-  "menu_moyen_cost": 8.9,
+  "description": "Arbitrage réel Offre Étudiante K0702 (1 Menu acheté = 2e burger au choix à 2,00 €)",
+  "store_code": "K0702",
+  "restaurant_name": "Burger King Toulouse Wilson",
+  "whopper_solo_price": 6.5,
+  "whopper_menu_price": 9.1,
   "student_extra_burger_price": 2.0,
+  "whopper_std_ct_per_crown": 4.81,
+  "whopper_student_real_ct_per_crown": 1.48,
+  "student_loss_pct": 69.2,
+  "best_240_name": "Menu King Size Master des Chefs",
+  "best_240_price": 14.85,
+  "best_240_ct_per_crown": 6.19,
+  "clean_bulk_combo": {
+    "menu_item": "Big King XXL®",
+    "menu_price": 11.7,
+    "extra_burger": "Steakhouse",
+    "extra_price": 2.0,
+    "total_cost": 13.7,
+    "total_protein_g": 93.0,
+    "total_kcal": 1793.0,
+    "total_fiber_g": 10.9,
+    "protein_per_euro": 6.79
+  },
   "key_findings": [
-    "Si vous bénéficiez de l'offre étudiante, payer 135 couronnes pour un Whopper seul (valeur 6,50€) est un arbitrage discutable : avec un menu étudiant, vous l'avez pour 2,00€.",
-    "La valeur perçue de vos 135 couronnes n'est alors que de 4,50€ (l'économie réelle par rapport à l'offre étudiante), soit 0,0333 €/couronne au lieu de 0,0481 €/couronne.",
-    "Recommandation Étudiant : Gardez vos couronnes en priorité pour le Palier 240 (Menus King Size Masters à 14,85€ -> 0,0619 €/pt) ou le Palier 80 (Snacks/King Fries/Ice Burger) non couverts par l'offre étudiante !"
+    "Erreur corrigée : avec l'offre étudiante (2e burger à 2,00 €), dépenser 135 couronnes sur un Whopper (6.50 €) ne vous fait économiser que 2,00 € réels, soit 1.48 ct/pt (perte de valeur de 69% vs achat en caisse).",
+    "Pour vos achats en euros, le combo Prise de Masse Étudiant (Menu Big King XXL® à 11.70 € + Steakhouse à 2,00 €) atteint 93g de protéines pour 13.70 € (6.79 g prot/€).",
+    "Gardez vos couronnes exclusivement pour le Palier 240 (Menu King Size Master des Chefs à 14.85 € → 6.19 ct/pt) ou pour ajouter des burgers bœuf bonus à 40 pts (Cheeseburger/Hamburger)."
   ]
 }

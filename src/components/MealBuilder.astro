@@ -1,0 +1,1852 @@
+---
+import type { CatalogItem, RewardItem, StoreMeta } from '../types';
+import catalogFallback from '../data/catalog.json';
+import rewardsFallback from '../data/rewards.json';
+import metaFallback from '../data/meta.json';
+
+interface Props {
+  catalog?: CatalogItem[];
+  rewards?: RewardItem[];
+  meta?: StoreMeta;
+}
+
+const {
+  catalog = catalogFallback as CatalogItem[],
+  rewards = rewardsFallback as RewardItem[],
+  meta = metaFallback as StoreMeta,
+} = Astro.props;
+
+// Dynamic Server-Side KPI computations (zero hardcoded values)
+const topCleanBulkItem = catalog.reduce(
+  (best, item) => (item.score_clean_bulk > best.score_clean_bulk ? item : best),
+  catalog[0]
+);
+
+const proteinEligible = catalog.filter((item) => item.protein_g >= 10);
+const bestProtPerEuroItem = proteinEligible.reduce(
+  (best, item) => (item.protein_per_euro > best.protein_per_euro ? item : best),
+  proteinEligible[0] || catalog[0]
+);
+
+const shortRestaurant = meta.restaurant_name.replace(/^Burger King\s+/i, '');
+const defaultCrowns = meta.user_crowns;
+---
+
+<section class="meal-builder-section" id="meal-builder">
+  <div class="mb-container">
+    <!-- Top Section Title -->
+    <div class="mb-hero-head">
+      <div class="mb-eyebrow">
+        <span class="eyebrow-dot"></span>
+        <span>OPTIMISEUR CLEAN BULK & FIDÉLITÉ • {meta.store_code} {shortRestaurant.toUpperCase()}</span>
+      </div>
+      <h1 class="mb-title">
+        Ingénierie Nutritionnelle <span class="mb-title-accent">Burger King</span>
+      </h1>
+      <p class="mb-subtitle">
+        Composez votre repas prise de masse au meilleur rendement <strong>g de protéines / €</strong> ou maximisez vos <strong>couronnes Kingdom</strong> à partir des prix réels du restaurant.
+      </p>
+    </div>
+
+    <!-- 4 Dynamic KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-emerald">
+        <div class="kpi-top">
+          <span class="kpi-label">Top Score Clean Bulk</span>
+          <span class="kpi-badge kpi-badge-emerald">#{1}</span>
+        </div>
+        <div class="kpi-value font-mono">{topCleanBulkItem.score_clean_bulk.toFixed(1)}<span class="kpi-unit">/100</span></div>
+        <div class="kpi-sub">
+          <strong>{topCleanBulkItem.name}</strong> • {topCleanBulkItem.protein_g}g prot • {topCleanBulkItem.price_alone.toFixed(2)} €
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-sky">
+        <div class="kpi-top">
+          <span class="kpi-label">Meilleur Ratio Protéines / €</span>
+          <span class="kpi-badge kpi-badge-sky">≥ 10g prot</span>
+        </div>
+        <div class="kpi-value font-mono">{bestProtPerEuroItem.protein_per_euro.toFixed(2)}<span class="kpi-unit"> g/€</span></div>
+        <div class="kpi-sub">
+          <strong>{bestProtPerEuroItem.name}</strong> • {bestProtPerEuroItem.protein_g}g pour {bestProtPerEuroItem.price_alone.toFixed(2)} €
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-amber">
+        <div class="kpi-top">
+          <span class="kpi-label">Solde Fidélité</span>
+          <span class="kpi-badge kpi-badge-amber">👑 Kingdom</span>
+        </div>
+        <div class="kpi-value font-mono" id="kpiCrownsBalance">{meta.user_crowns} <span class="kpi-unit">pts</span></div>
+        <div class="kpi-sub">
+          <strong>{meta.store_code} {shortRestaurant}</strong>
+        </div>
+      </div>
+
+      <div class="kpi-card kpi-slate">
+        <div class="kpi-top">
+          <span class="kpi-label">Périmètre Analysé</span>
+          <span class="kpi-badge kpi-badge-slate">Live JSON</span>
+        </div>
+        <div class="kpi-value font-mono">
+          {meta.catalog_count}<span class="kpi-unit"> €</span> · {meta.rewards_count}<span class="kpi-unit"> 👑</span>
+        </div>
+        <div class="kpi-sub">
+          <strong>{meta.catalog_count} produits €</strong> · <strong>{meta.rewards_count} récompenses 👑</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Meal Builder & Crowns Simulator Panel -->
+    <div class="sim-panel" id="simulateur">
+      <div class="sim-panel-header">
+        <div class="sim-heading">
+          <span class="sim-chip">Calculateur Algorithmique</span>
+          <h2 class="sim-title">Générateur de Repas Prise de Masse</h2>
+          <p class="sim-desc">
+            Optimisation sous contrainte de budget ou de solde couronnes pour maximiser protéines et score Clean Bulk.
+          </p>
+        </div>
+
+        <!-- Mode Tabs synced with Header bk:modechange -->
+        <div class="mode-tabs" role="tablist" aria-label="Mode du calculateur">
+          <button
+            type="button"
+            class="mode-tab active"
+            data-mb-mode="catalog"
+            id="mbTabBudget"
+            role="tab"
+            aria-selected="true"
+          >
+            <span class="tab-icon">💶</span>
+            <span>Budget €</span>
+          </button>
+          <button
+            type="button"
+            class="mode-tab"
+            data-mb-mode="rewards"
+            id="mbTabCrowns"
+            role="tab"
+            aria-selected="false"
+          >
+            <span class="tab-icon">👑</span>
+            <span>Couronnes 👑</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: BUDGET € MODE -->
+      <div class="sim-grid" id="mbBudgetPane">
+        <div class="sim-controls-col">
+          <!-- Budget Control -->
+          <div class="ctrl-card">
+            <div class="ctrl-head">
+              <label for="budgetInput" class="ctrl-label">Budget Maximum (€)</label>
+              <div class="ctrl-num-wrap">
+                <input
+                  type="number"
+                  id="budgetInput"
+                  min="5"
+                  max="30"
+                  step="0.5"
+                  value="14"
+                  class="ctrl-num-input font-mono"
+                />
+                <span class="ctrl-unit">€</span>
+              </div>
+            </div>
+            <input type="range" id="budgetSlider" min="5" max="30" step="0.5" value="14" class="range-slider slider-sky" />
+            <div class="preset-row" id="budgetPresets">
+              <button type="button" class="mini-preset" data-budget="8">8 €</button>
+              <button type="button" class="mini-preset" data-budget="11">11 €</button>
+              <button type="button" class="mini-preset active" data-budget="14">14 €</button>
+              <button type="button" class="mini-preset" data-budget="18">18 €</button>
+              <button type="button" class="mini-preset" data-budget="25">25 €</button>
+            </div>
+          </div>
+
+          <!-- Protein Target Control -->
+          <div class="ctrl-card">
+            <div class="ctrl-head">
+              <label for="protTargetInput" class="ctrl-label">Objectif Protéines (g)</label>
+              <div class="ctrl-num-wrap">
+                <input
+                  type="number"
+                  id="protTargetInput"
+                  min="40"
+                  max="130"
+                  step="5"
+                  value="80"
+                  class="ctrl-num-input font-mono"
+                />
+                <span class="ctrl-unit">g</span>
+              </div>
+            </div>
+            <input type="range" id="protTargetSlider" min="40" max="130" step="5" value="80" class="range-slider slider-emerald" />
+            <div class="preset-row" id="protPresets">
+              <button type="button" class="mini-preset" data-prot="50">50 g</button>
+              <button type="button" class="mini-preset active" data-prot="80">80 g</button>
+              <button type="button" class="mini-preset" data-prot="100">100 g</button>
+              <button type="button" class="mini-preset" data-prot="120">120 g</button>
+            </div>
+          </div>
+
+          <!-- Toggles -->
+          <div class="toggles-stack">
+            <label class="toggle-row" for="toggleStudentOffer">
+              <div class="toggle-info">
+                <span class="toggle-title">🎓 Offre Étudiante (2e burger à 2,00 €)</span>
+                <span class="toggle-sub">Avec un menu acheté, ajoute un 2e burger éligible pour 2,00 €</span>
+              </div>
+              <input type="checkbox" id="toggleStudentOffer" class="toggle-checkbox" checked />
+              <span class="toggle-switch"></span>
+            </label>
+
+            <label class="toggle-row" for="toggleGrilledOnly">
+              <div class="toggle-info">
+                <span class="toggle-title">🥩 Steaks & Grillés prioritaires</span>
+                <span class="toggle-sub">Exclut les produits frits/panés et privilégie les steaks grillés</span>
+              </div>
+              <input type="checkbox" id="toggleGrilledOnly" class="toggle-checkbox" checked />
+              <span class="toggle-switch"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Budget Output -->
+        <div class="sim-output-col">
+          <div class="output-metrics-grid metrics-5">
+            <div class="out-stat">
+              <span class="out-lbl">Coût Total</span>
+              <span class="out-val val-sky font-mono" id="budgetTotalCost">-- €</span>
+            </div>
+            <div class="out-stat">
+              <span class="out-lbl">Protéines</span>
+              <span class="out-val val-emerald font-mono" id="budgetTotalProt">-- g</span>
+            </div>
+            <div class="out-stat">
+              <span class="out-lbl">Rendement</span>
+              <span class="out-val val-amber font-mono" id="budgetProtPerEuro">-- g/€</span>
+            </div>
+            <div class="out-stat">
+              <span class="out-lbl">Fibres</span>
+              <span class="out-val font-mono" id="budgetTotalFiber">-- g</span>
+            </div>
+            <div class="out-stat">
+              <span class="out-lbl">Calories</span>
+              <span class="out-val val-rose font-mono" id="budgetTotalKcal">-- kcal</span>
+            </div>
+          </div>
+
+          <div class="target-status-bar" id="budgetTargetStatus"></div>
+
+          <div class="basket-head">
+            <span class="basket-title">Panier Optimisé (max 2 par référence)</span>
+            <span class="basket-avg-score font-mono" id="budgetAvgScore">Score Clean Bulk : --</span>
+          </div>
+
+          <div class="basket-list" id="budgetBasketList"></div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CROWNS 👑 MODE -->
+      <div class="sim-grid is-hidden" id="mbCrownsPane">
+        <div class="sim-controls-col">
+          <!-- Crowns Input -->
+          <div class="ctrl-card">
+            <div class="ctrl-head">
+              <label for="crownInput" class="ctrl-label">Capital Couronnes</label>
+              <div class="ctrl-num-wrap">
+                <input
+                  type="number"
+                  id="crownInput"
+                  min="0"
+                  max="2000"
+                  step="5"
+                  value={defaultCrowns}
+                  class="ctrl-num-input font-mono"
+                />
+                <span class="ctrl-unit">pts</span>
+              </div>
+            </div>
+            <input type="range" id="crownSlider" min="0" max="1200" step="5" value={defaultCrowns} class="range-slider slider-amber" />
+            <div class="preset-row" id="crownPresets">
+              <button type="button" class="mini-preset" data-pts="120">120 pts</button>
+              <button type="button" class="mini-preset" data-pts="240">240 pts</button>
+              <button type="button" class="mini-preset active" data-pts={defaultCrowns}>{defaultCrowns} pts</button>
+              <button type="button" class="mini-preset" data-pts="600">600 pts</button>
+            </div>
+          </div>
+
+          <!-- 4 Strategies -->
+          <div class="ctrl-card">
+            <span class="ctrl-label" style="display:block; margin-bottom:0.65rem;">Stratégie d'Allocation</span>
+            <div class="strat-grid" id="crownStrategyGrid">
+              <button type="button" class="strat-btn active" data-strat="clean_bulk">
+                <span class="strat-ico">🥩</span>
+                <span class="strat-txt">
+                  <strong>Clean Bulk</strong>
+                  <small>Score Clean Bulk</small>
+                </span>
+              </button>
+              <button type="button" class="strat-btn" data-strat="protein">
+                <span class="strat-ico">💪</span>
+                <span class="strat-txt">
+                  <strong>Max Protéines</strong>
+                  <small>Protéines / couronne</small>
+                </span>
+              </button>
+              <button type="button" class="strat-btn" data-strat="financial">
+                <span class="strat-ico">💰</span>
+                <span class="strat-txt">
+                  <strong>Max Valeur €</strong>
+                  <small>Économie €/couronne</small>
+                </span>
+              </button>
+              <button type="button" class="strat-btn" data-strat="student">
+                <span class="strat-ico">🎓</span>
+                <span class="strat-txt">
+                  <strong>Combo Étudiant</strong>
+                  <small>240 KS + 40 pts bœuf</small>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Crowns Output -->
+        <div class="sim-output-col">
+          <div class="output-metrics-grid metrics-5">
+            <div class="out-stat">
+              <span class="out-lbl">Valeur Économisée</span>
+              <span class="out-val val-amber font-mono" id="crownTotalEuro">-- €</span>
+            </div>
+            <div class="out-stat">
+              <span class="out-lbl">Protéines</span>
+              <span class="out-val val-emerald font-mono" id="crownTotalProt">-- g</span>
+            </div>
+            <div class="out-stat">
+              <span class="out-lbl">Fibres</span>
+              <span class="out-val val-sky font-mono" id="crownTotalFiber">-- g</span>
+            </div>
+            <div class="out-stat">
+              <span class="out-lbl">Calories</span>
+              <span class="out-val val-rose font-mono" id="crownTotalKcal">-- kcal</span>
+            </div>
+            <div class="out-stat">
+              <span class="out-lbl">Solde Résiduel</span>
+              <span class="out-val font-mono" id="crownLeftover">-- pts</span>
+            </div>
+          </div>
+
+          <div class="basket-head">
+            <span class="basket-title">Panier Couronnes Recommandé</span>
+            <span class="basket-avg-score font-mono" id="crownEfficiency">-- ct/pt moy.</span>
+          </div>
+
+          <div class="basket-list" id="crownBasketList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Global Data Injection -->
+<script is:inline define:vars={{ catalogData: catalog, rewardsData: rewards, metaData: meta, defaultUserCrowns: defaultCrowns }}>
+  window.__CATALOG_DATA__ = catalogData;
+  window.__REWARDS_DATA__ = rewardsData;
+  window.__META_DATA__ = metaData;
+  window.__DEFAULT_CROWNS__ = defaultUserCrowns;
+  if (!window.__BK_MODE__) {
+    window.__BK_MODE__ = 'catalog';
+  }
+</script>
+
+<script>
+  interface CatalogItemJS {
+    id: string;
+    name: string;
+    category: string;
+    protein_source: string;
+    cooking_method: string;
+    is_fried: boolean;
+    image_url: string;
+    price_alone: number;
+    price_menu: number;
+    price_menu_ks: number;
+    student_combo_price: number;
+    kcal: number;
+    protein_g: number;
+    fiber_g: number;
+    protein_per_euro: number;
+    score_clean_bulk: number;
+  }
+
+  interface RewardItemJS extends CatalogItemJS {
+    tier: number;
+    tier_category: string;
+    type: 'PRODUCT' | 'MENU';
+    effective_price: number;
+    student_real_saving: number;
+    effective_euro_per_crown: number;
+    protein_per_crown: number;
+  }
+
+  interface BasketLine {
+    item: CatalogItemJS | RewardItemJS;
+    qty: number;
+    unitCost: number;
+    isMenu?: boolean;
+    isStudent2Euro?: boolean;
+  }
+
+  const catalog = (window as any).__CATALOG_DATA__ as CatalogItemJS[];
+  const rewards = (window as any).__REWARDS_DATA__ as RewardItemJS[];
+  const defaultCrowns = (window as any).__DEFAULT_CROWNS__ || 494;
+
+  // Mode elements
+  const tabBudget = document.getElementById('mbTabBudget') as HTMLButtonElement;
+  const tabCrowns = document.getElementById('mbTabCrowns') as HTMLButtonElement;
+  const budgetPane = document.getElementById('mbBudgetPane') as HTMLElement;
+  const crownsPane = document.getElementById('mbCrownsPane') as HTMLElement;
+
+  // Budget controls
+  const budgetInput = document.getElementById('budgetInput') as HTMLInputElement;
+  const budgetSlider = document.getElementById('budgetSlider') as HTMLInputElement;
+  const protTargetInput = document.getElementById('protTargetInput') as HTMLInputElement;
+  const protTargetSlider = document.getElementById('protTargetSlider') as HTMLInputElement;
+  const toggleStudentOffer = document.getElementById('toggleStudentOffer') as HTMLInputElement;
+  const toggleGrilledOnly = document.getElementById('toggleGrilledOnly') as HTMLInputElement;
+  const budgetPresets = document.querySelectorAll('#budgetPresets .mini-preset');
+  const protPresets = document.querySelectorAll('#protPresets .mini-preset');
+
+  const budgetTotalCost = document.getElementById('budgetTotalCost') as HTMLElement;
+  const budgetTotalProt = document.getElementById('budgetTotalProt') as HTMLElement;
+  const budgetProtPerEuro = document.getElementById('budgetProtPerEuro') as HTMLElement;
+  const budgetTotalFiber = document.getElementById('budgetTotalFiber') as HTMLElement;
+  const budgetTotalKcal = document.getElementById('budgetTotalKcal') as HTMLElement;
+  const budgetTargetStatus = document.getElementById('budgetTargetStatus') as HTMLElement;
+  const budgetAvgScore = document.getElementById('budgetAvgScore') as HTMLElement;
+  const budgetBasketList = document.getElementById('budgetBasketList') as HTMLElement;
+
+  // Crowns controls
+  const crownInput = document.getElementById('crownInput') as HTMLInputElement;
+  const crownSlider = document.getElementById('crownSlider') as HTMLInputElement;
+  const crownPresets = document.querySelectorAll('#crownPresets .mini-preset');
+  const crownStratBtns = document.querySelectorAll('#crownStrategyGrid .strat-btn');
+
+  const crownTotalEuro = document.getElementById('crownTotalEuro') as HTMLElement;
+  const crownTotalProt = document.getElementById('crownTotalProt') as HTMLElement;
+  const crownTotalFiber = document.getElementById('crownTotalFiber') as HTMLElement;
+  const crownTotalKcal = document.getElementById('crownTotalKcal') as HTMLElement;
+  const crownLeftover = document.getElementById('crownLeftover') as HTMLElement;
+  const crownEfficiency = document.getElementById('crownEfficiency') as HTMLElement;
+  const crownBasketList = document.getElementById('crownBasketList') as HTMLElement;
+  const headerCrownsCount = document.getElementById('headerCrownsCount');
+  const kpiCrownsBalance = document.getElementById('kpiCrownsBalance');
+
+  let currentMode: 'catalog' | 'rewards' = (window as any).__BK_MODE__ === 'rewards' ? 'rewards' : 'catalog';
+  let budgetEuro = 14;
+  let targetProt = 80;
+  let crownsBudget = defaultCrowns;
+  let crownStrategy: 'clean_bulk' | 'protein' | 'financial' | 'student' = 'clean_bulk';
+
+  function applyModeUI(mode: 'catalog' | 'rewards') {
+    currentMode = mode;
+    const isCatalog = mode === 'catalog';
+    tabBudget.classList.toggle('active', isCatalog);
+    tabBudget.setAttribute('aria-selected', String(isCatalog));
+    tabCrowns.classList.toggle('active', !isCatalog);
+    tabCrowns.setAttribute('aria-selected', String(!isCatalog));
+    budgetPane.classList.toggle('is-hidden', !isCatalog);
+    crownsPane.classList.toggle('is-hidden', isCatalog);
+  }
+
+  function setGlobalMode(mode: 'catalog' | 'rewards') {
+    if (currentMode === mode) return;
+    applyModeUI(mode);
+    (window as any).__BK_MODE__ = mode;
+    window.dispatchEvent(new CustomEvent('bk:modechange', { detail: { mode } }));
+  }
+
+  tabBudget.addEventListener('click', () => setGlobalMode('catalog'));
+  tabCrowns.addEventListener('click', () => setGlobalMode('rewards'));
+
+  window.addEventListener('bk:modechange', (e: Event) => {
+    const custom = e as CustomEvent<{ mode?: 'catalog' | 'rewards' }>;
+    const nextMode = custom.detail?.mode || ((window as any).__BK_MODE__ === 'rewards' ? 'rewards' : 'catalog');
+    if (nextMode !== currentMode) {
+      applyModeUI(nextMode);
+    }
+  });
+
+  // Cooking badge helper
+  function cookingBadgeHtml(item: CatalogItemJS): string {
+    if (item.cooking_method === 'grilled') {
+      return '<span class="bi-badge bi-badge-grilled">🔥 Grillé</span>';
+    }
+    if (item.is_fried || item.cooking_method === 'fried') {
+      return '<span class="bi-badge bi-badge-fried">🍟 Frit</span>';
+    }
+    if (item.cooking_method === 'fresh') {
+      return '<span class="bi-badge bi-badge-fresh">🥗 Frais</span>';
+    }
+    return '';
+  }
+
+  // Exact bounded DP solver (0.05 € steps, max 2 of each item)
+  interface DpCandidate {
+    item: CatalogItemJS;
+    costStep: number;
+    unitCost: number;
+    prot: number;
+    utility: number;
+  }
+
+  function solveSoloKnapsack(
+    candidates: DpCandidate[],
+    maxStep: number,
+    goalProt: number,
+    initialCounts: Record<string, number> = {}
+  ): { lines: BasketLine[]; cost: number; prot: number; util: number } {
+    if (maxStep <= 0 || candidates.length === 0) {
+      return { lines: [], cost: 0, prot: 0, util: 0 };
+    }
+
+    // Build item instances (max 2 per item minus initialCounts)
+    const instances: DpCandidate[] = [];
+    for (const c of candidates) {
+      const used = initialCounts[c.item.id] || 0;
+      const avail = Math.max(0, 2 - used);
+      for (let k = 0; k < avail; k++) {
+        if (c.costStep <= maxStep) instances.push(c);
+      }
+    }
+
+    // DP arrays storing best (prot, util) for each exact budget step
+    const dpProt = new Float64Array(maxStep + 1).fill(-1);
+    const dpUtil = new Float64Array(maxStep + 1).fill(-1);
+    const parentStep = new Int32Array(maxStep + 1).fill(-1);
+    const parentIdx = new Int32Array(maxStep + 1).fill(-1);
+
+    // Track backpointers cleanly via 2D or path map? Max instances ~ 60, maxStep <= 600 -> 36,000 ops
+    // Keep choice trace per step using a lightweight array of chosen instance lists or 2D byte array!
+    const nInst = instances.length;
+    const choice = new Uint8Array(nInst * (maxStep + 1));
+
+    dpProt[0] = 0;
+    dpUtil[0] = 0;
+
+    for (let i = 0; i < nInst; i++) {
+      const inst = instances[i];
+      const w = inst.costStep;
+      const offset = i * (maxStep + 1);
+      for (let s = maxStep; s >= w; s--) {
+        if (dpProt[s - w] < 0) continue;
+        const newProt = dpProt[s - w] + inst.prot;
+        const newUtil = dpUtil[s - w] + inst.utility;
+
+        const curProt = dpProt[s];
+        const curUtil = dpUtil[s];
+
+        let better = false;
+        if (curProt < 0) {
+          better = true;
+        } else {
+          const newMeets = newProt >= goalProt;
+          const curMeets = curProt >= goalProt;
+          if (newMeets && !curMeets) {
+            better = true;
+          } else if (newMeets && curMeets) {
+            // Both meet target: prefer higher clean utility & quality
+            better = newUtil > curUtil + 1e-6;
+          } else if (!newMeets && !curMeets) {
+            // Neither meets target yet: maximize protein, tie-break utility
+            if (Math.abs(newProt - curProt) > 0.2) {
+              better = newProt > curProt;
+            } else {
+              better = newUtil > curUtil;
+            }
+          }
+        }
+
+        if (better) {
+          dpProt[s] = newProt;
+          dpUtil[s] = newUtil;
+          choice[offset + s] = 1;
+        }
+      }
+    }
+
+    // Pick best reachable step s in [0..maxStep]
+    let bestS = 0;
+    let bestScore = -1e9;
+    let anyMeets = false;
+    for (let s = 0; s <= maxStep; s++) {
+      if (dpProt[s] >= goalProt) {
+        anyMeets = true;
+        break;
+      }
+    }
+
+    for (let s = 1; s <= maxStep; s++) {
+      if (dpProt[s] < 0) continue;
+      if (anyMeets && dpProt[s] < goalProt) continue;
+
+      const costEuro = s * 0.05;
+      if (anyMeets) {
+        // Balance clean quality, protein efficiency per euro, and not overspending needlessly
+        const protEfficiency = costEuro > 0 ? dpProt[s] / costEuro : 0;
+        const composite = dpUtil[s] + protEfficiency * 14 - costEuro * 1.2;
+        if (composite > bestScore) {
+          bestScore = composite;
+          bestS = s;
+        }
+      } else {
+        const composite = dpProt[s] * 100 + dpUtil[s] - costEuro * 0.5;
+        if (composite > bestScore) {
+          bestScore = composite;
+          bestS = s;
+        }
+      }
+    }
+
+    // Reconstruct chosen items
+    const pickedMap: Record<string, BasketLine> = {};
+    let curS = bestS;
+    for (let i = nInst - 1; i >= 0; i--) {
+      if (curS <= 0) break;
+      if (choice[i * (maxStep + 1) + curS] === 1) {
+        const inst = instances[i];
+        if (!pickedMap[inst.item.id]) {
+          pickedMap[inst.item.id] = {
+            item: inst.item,
+            qty: 1,
+            unitCost: inst.unitCost,
+          };
+        } else {
+          pickedMap[inst.item.id].qty += 1;
+        }
+        curS -= inst.costStep;
+      }
+    }
+
+    const lines = Object.values(pickedMap);
+    const totalCost = lines.reduce((acc, l) => acc + l.unitCost * l.qty, 0);
+    const totalProt = lines.reduce((acc, l) => acc + l.item.protein_g * l.qty, 0);
+    return { lines, cost: totalCost, prot: totalProt, util: dpUtil[bestS] || 0 };
+  }
+
+  function optimizeEuroMeal(budget: number, goalProt: number, studentOn: boolean, grilledOn: boolean) {
+    const stepCents = 5;
+    const maxStep = Math.floor(Math.round(budget * 100) / stepCents);
+
+    // Filter valid food items
+    const pool = catalog.filter((item) => {
+      if (item.price_alone <= 0 || item.protein_g <= 0) return false;
+      if (item.protein_source === 'sauce' || item.protein_source === 'drink') return false;
+      if (grilledOn && item.is_fried) return false;
+      return true;
+    });
+
+    // Prioritize top candidates (limit to top 32 by protein/euro + clean bulk so DP is < 0.5ms)
+    const scoredPool = [...pool].sort((a, b) => {
+      const aScore = a.score_clean_bulk + a.protein_per_euro * 5 + (a.cooking_method === 'grilled' ? 12 : 0);
+      const bScore = b.score_clean_bulk + b.protein_per_euro * 5 + (b.cooking_method === 'grilled' ? 12 : 0);
+      return bScore - aScore;
+    });
+
+    const soloCandidates: DpCandidate[] = scoredPool.slice(0, 32).map((item) => {
+      const costStep = Math.round((item.price_alone * 100) / stepCents);
+      // Utility favors Clean Bulk score weighted with protein & fiber
+      const grillBonus = item.cooking_method === 'grilled' ? 15 : 0;
+      const fiberBonus = item.fiber_g * 2.5;
+      const utility = item.score_clean_bulk * 0.75 + item.protein_g * 1.15 + grillBonus + fiberBonus;
+      return {
+        item,
+        costStep,
+        unitCost: item.price_alone,
+        prot: item.protein_g,
+        utility,
+      };
+    });
+
+    // Solution 1: Pure Solo basket
+    let bestSolution: { lines: BasketLine[]; score: number } | null = null;
+    const evaluateBasket = (lines: BasketLine[]) => {
+      const totalCost = lines.reduce((s, l) => s + l.unitCost * l.qty, 0);
+      const totalProt = lines.reduce((s, l) => s + l.item.protein_g * l.qty, 0);
+      const totalFiber = lines.reduce((s, l) => s + l.item.fiber_g * l.qty, 0);
+      const totalQty = lines.reduce((s, l) => s + l.qty, 0);
+      const avgClean =
+        totalQty > 0
+          ? lines.reduce((s, l) => s + l.item.score_clean_bulk * l.qty, 0) / totalQty
+          : 0;
+      const meets = totalProt >= goalProt;
+      const protPerEuro = totalCost > 0 ? totalProt / totalCost : 0;
+      const studentBonus = lines.some((l) => l.isStudent2Euro) ? 18 : 0;
+      // Score: Meeting protein target is primary, then Clean Bulk quality + g prot/€, minus overspend
+      const score = meets
+        ? 10000 + avgClean * 4 + protPerEuro * 35 + totalFiber * 4 + studentBonus - totalCost * 1.5
+        : totalProt * 80 + avgClean * 2 + protPerEuro * 15;
+      return score;
+    };
+
+    const soloRes = solveSoloKnapsack(soloCandidates, maxStep, goalProt);
+    if (soloRes.lines.length > 0) {
+      bestSolution = { lines: soloRes.lines, score: evaluateBasket(soloRes.lines) };
+    }
+
+    // Solution 2: If Student Offer ON, evaluate Menu + 2.00€ Extra Burger + optional solo extras
+    if (studentOn) {
+      const menuCandidates = pool.filter((item) => item.price_menu > 0 && item.price_menu + 2.0 <= budget);
+      const extraCandidates = pool
+        .filter((item) => item.student_combo_price === 2.0 && item.protein_g >= 10)
+        .sort((a, b) => {
+          const aVal = a.score_clean_bulk * 0.6 + a.protein_g * 1.6 + (a.cooking_method === 'grilled' ? 15 : 0);
+          const bVal = b.score_clean_bulk * 0.6 + b.protein_g * 1.6 + (b.cooking_method === 'grilled' ? 15 : 0);
+          return bVal - aVal;
+        })
+        .slice(0, 6);
+
+      // Evaluate top 12 menus × top 6 extra 2€ burgers
+      const topMenus = [...menuCandidates]
+        .sort((a, b) => {
+          const aV = a.score_clean_bulk + (a.protein_g / a.price_menu) * 10;
+          const bV = b.score_clean_bulk + (b.protein_g / b.price_menu) * 10;
+          return bV - aV;
+        })
+        .slice(0, 12);
+
+      for (const menuItem of topMenus) {
+        for (const extraItem of extraCandidates) {
+          const baseCost = menuItem.price_menu + 2.0;
+          if (baseCost > budget + 1e-6) continue;
+          const baseProt = menuItem.protein_g + extraItem.protein_g;
+          const remStep = Math.floor(Math.round((budget - baseCost) * 100) / stepCents);
+
+          const baseLines: BasketLine[] = [
+            { item: menuItem, qty: 1, unitCost: menuItem.price_menu, isMenu: true },
+            { item: extraItem, qty: 1, unitCost: 2.0, isStudent2Euro: true },
+          ];
+
+          const usedCounts: Record<string, number> = {};
+          usedCounts[menuItem.id] = 1;
+          usedCounts[extraItem.id] = (usedCounts[extraItem.id] || 0) + 1;
+
+          // If remaining budget & still need protein (or want fiber side like salad/apple), solve remaining DP
+          const remGoal = Math.max(0, goalProt - baseProt);
+          let combinedLines = baseLines;
+          if (remStep >= 40 && remGoal > 0) {
+            const remSol = solveSoloKnapsack(soloCandidates, remStep, remGoal, usedCounts);
+            if (remSol.lines.length > 0) {
+              combinedLines = [...baseLines, ...remSol.lines];
+            }
+          }
+
+          const sc = evaluateBasket(combinedLines);
+          if (!bestSolution || sc > bestSolution.score) {
+            bestSolution = { lines: combinedLines, score: sc };
+          }
+        }
+      }
+    }
+
+    return bestSolution ? bestSolution.lines : [];
+  }
+
+  function renderBudgetSimulation() {
+    const lines = optimizeEuroMeal(
+      budgetEuro,
+      targetProt,
+      toggleStudentOffer.checked,
+      toggleGrilledOnly.checked
+    );
+
+    if (lines.length === 0) {
+      budgetTotalCost.textContent = '0.00 €';
+      budgetTotalProt.textContent = '0.0 g';
+      budgetProtPerEuro.textContent = '0.00 g/€';
+      budgetTotalFiber.textContent = '0.0 g';
+      budgetTotalKcal.textContent = '0 kcal';
+      budgetAvgScore.textContent = 'Score Clean Bulk : --';
+      budgetTargetStatus.innerHTML = `<span class="status-warn">Budget trop faible pour composer un repas protéiné.</span>`;
+      budgetBasketList.innerHTML = `<div class="empty-basket">Augmentez le budget minimum à 5 € ou ajustez vos filtres.</div>`;
+      return;
+    }
+
+    const totalCost = lines.reduce((s, l) => s + l.unitCost * l.qty, 0);
+    const totalProt = lines.reduce((s, l) => s + l.item.protein_g * l.qty, 0);
+    const totalFiber = lines.reduce((s, l) => s + l.item.fiber_g * l.qty, 0);
+    const totalKcal = lines.reduce((s, l) => s + l.item.kcal * l.qty, 0);
+    const totalQty = lines.reduce((s, l) => s + l.qty, 0);
+    const avgScore =
+      totalQty > 0 ? lines.reduce((s, l) => s + l.item.score_clean_bulk * l.qty, 0) / totalQty : 0;
+    const protPerEuro = totalCost > 0 ? totalProt / totalCost : 0;
+
+    budgetTotalCost.textContent = `${totalCost.toFixed(2)} €`;
+    budgetTotalProt.textContent = `${totalProt.toFixed(1)} g`;
+    budgetProtPerEuro.textContent = `${protPerEuro.toFixed(2)} g/€`;
+    budgetTotalFiber.textContent = `${totalFiber.toFixed(1)} g`;
+    budgetTotalKcal.textContent = `${Math.round(totalKcal)} kcal`;
+    budgetAvgScore.textContent = `Clean Bulk moy. : ${avgScore.toFixed(1)}/100`;
+
+    const diffProt = totalProt - targetProt;
+    if (diffProt >= 0) {
+      budgetTargetStatus.innerHTML = `<span class="status-ok">✓ Objectif atteint (+${diffProt.toFixed(0)}g au-dessus de ${targetProt}g) • Reste ${(budgetEuro - totalCost).toFixed(2)} €</span>`;
+    } else {
+      budgetTargetStatus.innerHTML = `<span class="status-warn">⚠ Il manque ${Math.abs(diffProt).toFixed(0)}g pour atteindre ${targetProt}g sous ${budgetEuro.toFixed(2)} €</span>`;
+    }
+
+    budgetBasketList.innerHTML = lines
+      .map((line) => {
+        const displayTitle = line.isMenu ? `Menu ${line.item.name}` : line.item.name;
+        const lineCost = (line.unitCost * line.qty).toFixed(2);
+        const lineProt = (line.item.protein_g * line.qty).toFixed(0);
+        const lineFiber = (line.item.fiber_g * line.qty).toFixed(1);
+        const lineKcal = Math.round(line.item.kcal * line.qty);
+        const badges = [
+          cookingBadgeHtml(line.item),
+          line.isMenu ? '<span class="bi-badge bi-badge-menu">🍔 Menu Moyen</span>' : '',
+          line.isStudent2Euro
+            ? `<span class="bi-badge bi-badge-student">🎓 Offre 2€ (au lieu de ${line.item.price_alone.toFixed(2)}€)</span>`
+            : '',
+        ].join('');
+
+        return `
+          <div class="basket-item-row">
+            <div class="bi-img-wrap">
+              ${
+                line.item.image_url
+                  ? `<img src="${line.item.image_url}" alt="${displayTitle}" class="bi-thumb" loading="lazy" onerror="this.style.display='none'" />`
+                  : `<span class="bi-fallback">🍔</span>`
+              }
+              <span class="bi-qty">×${line.qty}</span>
+            </div>
+            <div class="bi-info">
+              <div class="bi-top-line">
+                <span class="bi-name">${displayTitle}</span>
+                <span class="bi-cost font-mono">${lineCost} €</span>
+              </div>
+              <div class="bi-badges">${badges}</div>
+              <div class="bi-macros font-mono">
+                <span class="m-prot">${lineProt}g prot</span>
+                <span>•</span>
+                <span>${lineFiber}g fib</span>
+                <span>•</span>
+                <span>${lineKcal} kcal</span>
+                <span>•</span>
+                <span>Score ${line.item.score_clean_bulk}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  // CROWNS OPTIMIZER (Knapsack DP in 5-pt units)
+  function optimizeCrownsBasket(points: number, strat: 'clean_bulk' | 'protein' | 'financial' | 'student') {
+    if (points < 40) return [];
+    const stepPts = 5;
+    const maxStep = Math.floor(points / stepPts);
+
+    let pool = rewards.filter((r) => r.tier <= points && r.effective_price > 0);
+    if (strat === 'student') {
+      // Exclude trapped 120 and 135 solo tiers
+      pool = pool.filter((r) => r.tier !== 120 && r.tier !== 135);
+    }
+
+    // Rank pool by strategy so top ~28 candidates enter DP
+    const scoreCand = (r: RewardItemJS) => {
+      if (strat === 'clean_bulk') {
+        return r.score_clean_bulk * 1.4 + r.protein_per_crown * 120 + (r.cooking_method === 'grilled' ? 15 : 0);
+      }
+      if (strat === 'protein') {
+        return r.protein_per_crown * 400 + r.score_clean_bulk * 0.25;
+      }
+      if (strat === 'financial') {
+        return r.effective_euro_per_crown * 1000 + r.score_clean_bulk * 0.1;
+      }
+      // student: favor 240 KS Master menus + 40 pts beef
+      if (r.tier === 240 && r.type === 'MENU') {
+        return 1000 + r.score_clean_bulk * 2 + r.effective_price * 20;
+      }
+      if (r.tier === 40 && r.protein_source === 'beef') {
+        return 500 + r.score_clean_bulk * 2 + r.protein_g * 5;
+      }
+      return r.effective_euro_per_crown * 600 + r.score_clean_bulk;
+    };
+
+    const topCands = [...pool].sort((a, b) => scoreCand(b) - scoreCand(a)).slice(0, 28);
+
+    // Instances (max 2 for menus or >=150, max 3 for small items)
+    const instances: { item: RewardItemJS; costStep: number; val: number }[] = [];
+    for (const r of topCands) {
+      const cap = r.tier >= 150 || r.type === 'MENU' ? 2 : 3;
+      const costStep = Math.floor(r.tier / stepPts);
+      let val = 0;
+      if (strat === 'clean_bulk') {
+        val = (r.score_clean_bulk * r.tier) / 40 + r.protein_g * 2.2 + (r.cooking_method === 'grilled' ? 18 : 0);
+      } else if (strat === 'protein') {
+        val = r.protein_g * 10 + r.score_clean_bulk * 0.2;
+      } else if (strat === 'financial') {
+        val = r.effective_price * 100 + r.score_clean_bulk * 0.05;
+      } else {
+        // student
+        const tierBoost = r.tier === 240 ? 220 : r.tier === 40 && r.protein_source === 'beef' ? 65 : 0;
+        val = r.effective_price * 80 + r.score_clean_bulk * 1.2 + tierBoost;
+      }
+      for (let k = 0; k < cap; k++) {
+        if (costStep <= maxStep) instances.push({ item: r, costStep, val });
+      }
+    }
+
+    const nInst = instances.length;
+    const dp = new Float64Array(maxStep + 1).fill(0);
+    const choice = new Uint8Array(nInst * (maxStep + 1));
+
+    for (let i = 0; i < nInst; i++) {
+      const inst = instances[i];
+      const w = inst.costStep;
+      const off = i * (maxStep + 1);
+      for (let s = maxStep; s >= w; s--) {
+        const candVal = dp[s - w] + inst.val;
+        if (candVal > dp[s] + 1e-6) {
+          dp[s] = candVal;
+          choice[off + s] = 1;
+        }
+      }
+    }
+
+    let bestS = 0;
+    for (let s = 1; s <= maxStep; s++) {
+      if (dp[s] > dp[bestS]) bestS = s;
+    }
+
+    const picked: Record<string, { item: RewardItemJS; qty: number }> = {};
+    let curS = bestS;
+    for (let i = nInst - 1; i >= 0; i--) {
+      if (curS <= 0) break;
+      if (choice[i * (maxStep + 1) + curS] === 1) {
+        const inst = instances[i];
+        if (!picked[inst.item.id]) {
+          picked[inst.item.id] = { item: inst.item, qty: 1 };
+        } else {
+          picked[inst.item.id].qty += 1;
+        }
+        curS -= inst.costStep;
+      }
+    }
+
+    return Object.values(picked).sort((a, b) => b.item.tier - a.item.tier);
+  }
+
+  function renderCrownsSimulation() {
+    const picked = optimizeCrownsBasket(crownsBudget, crownStrategy);
+
+    if (headerCrownsCount) headerCrownsCount.textContent = `${crownsBudget} pts`;
+    if (kpiCrownsBalance) kpiCrownsBalance.innerHTML = `${crownsBudget} <span class="kpi-unit">pts</span>`;
+
+    if (picked.length === 0) {
+      crownTotalEuro.textContent = '0.00 €';
+      crownTotalProt.textContent = '0.0 g';
+      crownTotalFiber.textContent = '0.0 g';
+      crownTotalKcal.textContent = '0 kcal';
+      crownLeftover.textContent = `${crownsBudget} pts`;
+      crownEfficiency.textContent = '-- ct/pt';
+      crownBasketList.innerHTML = `<div class="empty-basket">Minimum 40 couronnes requis pour débloquer une récompense.</div>`;
+      return;
+    }
+
+    const spentPts = picked.reduce((s, p) => s + p.item.tier * p.qty, 0);
+    const totalEuro = picked.reduce((s, p) => s + p.item.effective_price * p.qty, 0);
+    const totalProt = picked.reduce((s, p) => s + p.item.protein_g * p.qty, 0);
+    const totalFiber = picked.reduce((s, p) => s + p.item.fiber_g * p.qty, 0);
+    const totalKcal = picked.reduce((s, p) => s + p.item.kcal * p.qty, 0);
+    const leftover = crownsBudget - spentPts;
+    const avgCtPerPt = spentPts > 0 ? (totalEuro * 100) / spentPts : 0;
+
+    crownTotalEuro.textContent = `${totalEuro.toFixed(2)} €`;
+    crownTotalProt.textContent = `${totalProt.toFixed(1)} g`;
+    crownTotalFiber.textContent = `${totalFiber.toFixed(1)} g`;
+    crownTotalKcal.textContent = `${Math.round(totalKcal)} kcal`;
+    crownLeftover.textContent = `${leftover} pts`;
+    crownEfficiency.textContent = `${avgCtPerPt.toFixed(2)} ct/pt moy.`;
+
+    crownBasketList.innerHTML = picked
+      .map((p) => {
+        const linePts = p.item.tier * p.qty;
+        const lineEuro = (p.item.effective_price * p.qty).toFixed(2);
+        const lineProt = (p.item.protein_g * p.qty).toFixed(0);
+        const lineFiber = (p.item.fiber_g * p.qty).toFixed(1);
+        const lineKcal = Math.round(p.item.kcal * p.qty);
+        const badges = [
+          `<span class="bi-badge bi-badge-crown">👑 ${p.item.tier} pts</span>`,
+          cookingBadgeHtml(p.item),
+          p.item.type === 'MENU' ? '<span class="bi-badge bi-badge-menu">MENU</span>' : '',
+        ].join('');
+
+        return `
+          <div class="basket-item-row">
+            <div class="bi-img-wrap">
+              ${
+                p.item.image_url
+                  ? `<img src="${p.item.image_url}" alt="${p.item.name}" class="bi-thumb" loading="lazy" onerror="this.style.display='none'" />`
+                  : `<span class="bi-fallback">👑</span>`
+              }
+              <span class="bi-qty">×${p.qty}</span>
+            </div>
+            <div class="bi-info">
+              <div class="bi-top-line">
+                <span class="bi-name">${p.item.name}</span>
+                <span class="bi-cost val-amber font-mono">${linePts} pts (${lineEuro}€)</span>
+              </div>
+              <div class="bi-badges">${badges}</div>
+              <div class="bi-macros font-mono">
+                <span class="m-prot">${lineProt}g prot</span>
+                <span>•</span>
+                <span>${lineFiber}g fib</span>
+                <span>•</span>
+                <span>${lineKcal} kcal</span>
+                <span>•</span>
+                <span>Score ${p.item.score_clean_bulk}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  // Bind Budget Events
+  function setBudget(val: number) {
+    budgetEuro = Math.max(5, Math.min(30, isNaN(val) ? 14 : val));
+    budgetInput.value = String(budgetEuro);
+    budgetSlider.value = String(budgetEuro);
+    budgetPresets.forEach((btn) => {
+      btn.classList.toggle('active', parseFloat(btn.getAttribute('data-budget') || '0') === budgetEuro);
+    });
+    renderBudgetSimulation();
+  }
+
+  function setProtTarget(val: number) {
+    targetProt = Math.max(40, Math.min(130, isNaN(val) ? 80 : val));
+    protTargetInput.value = String(targetProt);
+    protTargetSlider.value = String(targetProt);
+    protPresets.forEach((btn) => {
+      btn.classList.toggle('active', parseInt(btn.getAttribute('data-prot') || '0', 10) === targetProt);
+    });
+    renderBudgetSimulation();
+  }
+
+  budgetSlider.addEventListener('input', (e) => setBudget(parseFloat((e.target as HTMLInputElement).value)));
+  budgetInput.addEventListener('input', (e) => setBudget(parseFloat((e.target as HTMLInputElement).value)));
+  budgetPresets.forEach((btn) =>
+    btn.addEventListener('click', () => setBudget(parseFloat(btn.getAttribute('data-budget') || '14')))
+  );
+
+  protTargetSlider.addEventListener('input', (e) => setProtTarget(parseInt((e.target as HTMLInputElement).value, 10)));
+  protTargetInput.addEventListener('input', (e) => setProtTarget(parseInt((e.target as HTMLInputElement).value, 10)));
+  protPresets.forEach((btn) =>
+    btn.addEventListener('click', () => setProtTarget(parseInt(btn.getAttribute('data-prot') || '80', 10)))
+  );
+
+  toggleStudentOffer.addEventListener('change', renderBudgetSimulation);
+  toggleGrilledOnly.addEventListener('change', renderBudgetSimulation);
+
+  // Bind Crowns Events
+  function setCrowns(val: number) {
+    crownsBudget = Math.max(0, Math.min(3000, isNaN(val) ? 0 : val));
+    crownInput.value = String(crownsBudget);
+    crownSlider.value = String(Math.min(1200, crownsBudget));
+    crownPresets.forEach((btn) => {
+      btn.classList.toggle('active', parseInt(btn.getAttribute('data-pts') || '-1', 10) === crownsBudget);
+    });
+    renderCrownsSimulation();
+  }
+
+  crownSlider.addEventListener('input', (e) => setCrowns(parseInt((e.target as HTMLInputElement).value, 10)));
+  crownInput.addEventListener('input', (e) => setCrowns(parseInt((e.target as HTMLInputElement).value, 10)));
+  crownPresets.forEach((btn) =>
+    btn.addEventListener('click', () => setCrowns(parseInt(btn.getAttribute('data-pts') || '0', 10)))
+  );
+
+  crownStratBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      crownStratBtns.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      crownStrategy = (btn.getAttribute('data-strat') as any) || 'clean_bulk';
+      renderCrownsSimulation();
+    });
+  });
+
+  // Initialize
+  applyModeUI(currentMode);
+  renderBudgetSimulation();
+  renderCrownsSimulation();
+</script>
+
+<style>
+  .meal-builder-section {
+    padding: 2rem 0 1.5rem;
+    font-family: var(--font-sans, 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif);
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .mb-container {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 1.75rem;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  }
+
+  /* Hero Head */
+  .mb-hero-head {
+    text-align: center;
+    max-width: 820px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .mb-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 9999px;
+    background: var(--bg-surface, #111827);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent-emerald, #10b981);
+  }
+
+  .eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-emerald, #10b981);
+    box-shadow: 0 0 10px var(--accent-emerald, #10b981);
+  }
+
+  .mb-title {
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+    font-size: clamp(2rem, 4.4vw, 3.1rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .mb-title-accent {
+    background: linear-gradient(135deg, var(--accent-emerald, #10b981) 0%, var(--accent-sky, #38bdf8) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .mb-subtitle {
+    font-size: 0.98rem;
+    color: var(--text-secondary, #94a3b8);
+    line-height: 1.6;
+  }
+
+  .mb-subtitle strong {
+    color: var(--text-primary, #f1f5f9);
+    font-weight: 600;
+  }
+
+  /* 4 KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
+  }
+
+  .kpi-card {
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 16px;
+    padding: 1.15rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .kpi-emerald { border-top: 2px solid var(--accent-emerald, #10b981); }
+  .kpi-sky { border-top: 2px solid var(--accent-sky, #38bdf8); }
+  .kpi-amber { border-top: 2px solid var(--accent-amber, #f59e0b); }
+  .kpi-slate { border-top: 2px solid var(--text-secondary, #94a3b8); }
+
+  .kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .kpi-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .kpi-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    padding: 0.15rem 0.5rem;
+    border-radius: 9999px;
+  }
+
+  .kpi-badge-emerald { background: rgba(16, 185, 129, 0.14); color: var(--accent-emerald, #10b981); }
+  .kpi-badge-sky { background: rgba(56, 189, 248, 0.14); color: var(--accent-sky, #38bdf8); }
+  .kpi-badge-amber { background: rgba(245, 158, 11, 0.14); color: var(--accent-amber, #f59e0b); }
+  .kpi-badge-slate { background: rgba(148, 163, 184, 0.14); color: var(--text-secondary, #94a3b8); }
+
+  .kpi-value {
+    font-size: 1.7rem;
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .kpi-unit {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .kpi-sub {
+    font-size: 0.78rem;
+    color: var(--text-secondary, #94a3b8);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kpi-sub strong {
+    color: var(--text-primary, #f1f5f9);
+    font-weight: 600;
+  }
+
+  /* Simulator Panel */
+  .sim-panel {
+    background: var(--bg-surface, #111827);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 20px;
+    padding: 1.75rem;
+    box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.6);
+  }
+
+  .sim-panel-header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+  }
+
+  .sim-chip {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent-sky, #38bdf8);
+    margin-bottom: 0.35rem;
+  }
+
+  .sim-title {
+    font-family: var(--font-sans, 'Plus Jakarta Sans', sans-serif);
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: var(--text-primary, #f1f5f9);
+    margin-bottom: 0.25rem;
+  }
+
+  .sim-desc {
+    font-size: 0.85rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .mode-tabs {
+    display: inline-flex;
+    padding: 0.3rem;
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 12px;
+    gap: 0.25rem;
+  }
+
+  .mode-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 9px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-secondary, #94a3b8);
+    background: transparent;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+  }
+
+  .mode-tab:hover {
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .mode-tab.active[data-mb-mode='catalog'] {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent-sky, #38bdf8);
+    box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+  }
+
+  .mode-tab.active[data-mb-mode='rewards'] {
+    background: rgba(245, 158, 11, 0.15);
+    color: var(--accent-amber, #f59e0b);
+    box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.35);
+  }
+
+  /* Grid Layout */
+  .sim-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .sim-grid.is-hidden {
+    display: none;
+  }
+
+  .sim-controls-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .ctrl-card {
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+  }
+
+  .ctrl-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+  }
+
+  .ctrl-label {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .ctrl-num-wrap {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.3rem;
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 8px;
+    padding: 0.25rem 0.6rem;
+  }
+
+  .ctrl-num-input {
+    width: 62px;
+    background: transparent;
+    border: none;
+    outline: none;
+    text-align: right;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .ctrl-unit {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .range-slider {
+    width: 100%;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--bg-deep, #0b0f17);
+    outline: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: pointer;
+    margin: 0.25rem 0 0.7rem;
+  }
+
+  .range-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--accent-emerald, #10b981);
+    border: 2px solid var(--bg-deep, #0b0f17);
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.35);
+    cursor: pointer;
+  }
+
+  .slider-sky::-webkit-slider-thumb {
+    background: var(--accent-sky, #38bdf8);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+  }
+
+  .slider-amber::-webkit-slider-thumb {
+    background: var(--accent-amber, #f59e0b);
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
+  }
+
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .mini-preset {
+    padding: 0.28rem 0.65rem;
+    border-radius: 7px;
+    font-size: 0.74rem;
+    font-weight: 600;
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    background: var(--bg-deep, #0b0f17);
+    color: var(--text-secondary, #94a3b8);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .mini-preset:hover {
+    color: var(--text-primary, #f1f5f9);
+    border-color: rgba(148, 163, 184, 0.4);
+  }
+
+  .mini-preset.active {
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--accent-emerald, #10b981);
+    border-color: rgba(16, 185, 129, 0.45);
+  }
+
+  /* Toggles */
+  .toggles-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 14px;
+    padding: 0.85rem 1.05rem;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .toggle-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .toggle-title {
+    font-size: 0.83rem;
+    font-weight: 700;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .toggle-sub {
+    font-size: 0.73rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .toggle-checkbox {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .toggle-switch {
+    flex-shrink: 0;
+    width: 44px;
+    height: 24px;
+    border-radius: 9999px;
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.25));
+    position: relative;
+    transition: background 0.2s ease, border-color 0.2s ease;
+  }
+
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--text-secondary, #94a3b8);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+
+  .toggle-checkbox:checked + .toggle-switch {
+    background: rgba(16, 185, 129, 0.25);
+    border-color: var(--accent-emerald, #10b981);
+  }
+
+  .toggle-checkbox:checked + .toggle-switch::after {
+    transform: translateX(20px);
+    background: var(--accent-emerald, #10b981);
+  }
+
+  /* Strategies Grid */
+  .strat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .strat-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.65rem 0.75rem;
+    border-radius: 10px;
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    color: var(--text-secondary, #94a3b8);
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+
+  .strat-btn:hover {
+    border-color: rgba(245, 158, 11, 0.4);
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .strat-btn.active {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: var(--accent-amber, #f59e0b);
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .strat-ico {
+    font-size: 1.2rem;
+  }
+
+  .strat-txt {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .strat-txt strong {
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  .strat-txt small {
+    font-size: 0.68rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  /* Output Column */
+  .sim-output-col {
+    background: var(--bg-deep, #0b0f17);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 16px;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .output-metrics-grid {
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .metrics-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .out-stat {
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 11px;
+    padding: 0.65rem 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .out-lbl {
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .out-val {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text-primary, #f1f5f9);
+  }
+
+  .val-emerald { color: var(--accent-emerald, #10b981); }
+  .val-sky { color: var(--accent-sky, #38bdf8); }
+  .val-amber { color: var(--accent-amber, #f59e0b); }
+  .val-rose { color: var(--accent-rose, #f43f5e); }
+
+  .target-status-bar {
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .target-status-bar :global(.status-ok) {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border-radius: 8px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.3);
+    color: var(--accent-emerald, #10b981);
+  }
+
+  .target-status-bar :global(.status-warn) {
+    display: inline-block;
+    padding: 0.35rem 0.75rem;
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: var(--accent-amber, #f59e0b);
+  }
+
+  .basket-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .basket-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .basket-avg-score {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--accent-emerald, #10b981);
+  }
+
+  .basket-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  /* Dynamic Basket Items (:global for innerHTML) */
+  .basket-list :global(.empty-basket) {
+    padding: 1.5rem;
+    text-align: center;
+    font-size: 0.85rem;
+    color: var(--text-secondary, #94a3b8);
+    background: var(--bg-card, #161f30);
+    border-radius: 12px;
+    border: 1px dashed var(--border-subtle, rgba(148, 163, 184, 0.2));
+  }
+
+  .basket-list :global(.basket-item-row) {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.7rem 0.85rem;
+    background: var(--bg-card, #161f30);
+    border: 1px solid var(--border-subtle, rgba(148, 163, 184, 0.16));
+    border-radius: 12px;
+  }
+
+  .basket-list :global(.bi-img-wrap) {
+    position: relative;
+    width: 54px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: var(--bg-surface, #111827);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .basket-list :global(.bi-thumb) {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+
+  .basket-list :global(.bi-fallback) {
+    font-size: 1.35rem;
+  }
+
+  .basket-list :global(.bi-qty) {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    padding: 0.1rem 0.35rem;
+    border-radius: 9999px;
+    background: var(--accent-emerald, #10b981);
+    color: #0b0f17;
+    font-family: var(--font-mono, 'JetBrains Mono', monospace);
+    font-size: 0.68rem;
+    font-weight: 800;
+  }
+
+  .basket-list :global(.bi-info) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .basket-list :global(.bi-top-line) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .basket-list :global(.bi-name) {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-primary, #f1f5f9);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .basket-list :global(.bi-cost) {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--accent-sky, #38bdf8);
+    flex-shrink: 0;
+  }
+
+  .basket-list :global(.bi-badges) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .basket-list :global(.bi-badge) {
+    font-size: 0.67rem;
+    font-weight: 700;
+    padding: 0.12rem 0.45rem;
+    border-radius: 6px;
+  }
+
+  .basket-list :global(.bi-badge-grilled) {
+    background: rgba(16, 185, 129, 0.15);
+    color: var(--accent-emerald, #10b981);
+  }
+
+  .basket-list :global(.bi-badge-fried) {
+    background: rgba(244, 63, 94, 0.15);
+    color: var(--accent-rose, #f43f5e);
+  }
+
+  .basket-list :global(.bi-badge-fresh) {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent-sky, #38bdf8);
+  }
+
+  .basket-list :global(.bi-badge-menu) {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--accent-sky, #38bdf8);
+  }
+
+  .basket-list :global(.bi-badge-student) {
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--accent-amber, #f59e0b);
+  }
+
+  .basket-list :global(.bi-badge-crown) {
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--accent-amber, #f59e0b);
+  }
+
+  .basket-list :global(.bi-macros) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    font-size: 0.72rem;
+    color: var(--text-secondary, #94a3b8);
+  }
+
+  .basket-list :global(.m-prot) {
+    color: var(--accent-emerald, #10b981);
+    font-weight: 700;
+  }
+
+  @media (max-width: 1100px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sim-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .kpi-grid {
+      grid-template-columns: 1fr;
+    }
+    .metrics-5 {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sim-panel {
+      padding: 1.15rem;
+    }
+    .strat-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

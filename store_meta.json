@@ -1,0 +1,10 @@
+{
+  "store_code": "K0702",
+  "restaurant_name": "Burger King Toulouse Wilson",
+  "address": "1 Boulevard de Strasbourg, 31000 Toulouse",
+  "fetched_at": "2026-12-08T14:57:06",
+  "user_crowns": 494,
+  "pickup_source": "https://ecoceabkstorageprdnorth.blob.core.windows.net/catalog/pick-up.K0702.V2.json",
+  "nutrition_source": "https://www.burgerking.fr/carte",
+  "rewards_source": "rewards_raw.network-response (Browser MCP paused, using latest captured loyalty tiers)"
+}

@@ -1,171 +1,209 @@
 """
-Database module for Burger King Loyalty Rewards Optimizer.
+Database module for Burger King Clean Bulk & Kingdom Optimizer (Store K0702).
 Manages SQLite storage for:
-- Loyalty rewards (crowns, name, category, tier)
-- Nutritional data (calories, proteins, fats, saturated fats, carbs, sugars, salt, etc.)
-- Pricing catalog (standalone price, regular menu price, king size / XL menu price)
-- Computed optimization metrics and multi-profile scores.
+- catalog_optimized: Full K0702 restaurant menu products with EUR pricing, nutrition, and Clean Bulk scores
+- rewards_optimized: Loyalty Kingdom rewards with K0702 pricing, corrected ROI, and Clean Bulk scores
 """
 
+import json
 import sqlite3
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any
 
 DB_FILE = "bk_optimizer.db"
+
 
 def get_connection(db_path: str = DB_FILE) -> sqlite3.Connection:
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     return conn
 
+
 def init_db(db_path: str = DB_FILE) -> None:
     conn = get_connection(db_path)
-    cursor = conn.cursor()
+    cur = conn.cursor()
 
-    # Table: rewards
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS rewards (
-        reward_id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        category TEXT,
-        crowns INTEGER NOT NULL,
-        product_id TEXT,
-        plu TEXT,
-        standalone_price REAL,
-        menu_price REAL,
-        menu_xl_price REAL,
-        description TEXT,
-        image_url TEXT
-    )
-    """)
-
-    # Table: nutrition
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS nutrition (
-        product_id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        weight_g REAL,
-        energy_kcal REAL,
-        energy_kj REAL,
-        proteins_g REAL,
-        carbohydrates_g REAL,
-        sugars_g REAL,
-        fats_g REAL,
-        saturated_fats_g REAL,
-        salt_g REAL,
-        sodium_mg REAL,
-        fiber_g REAL,
-        nutriscore TEXT
-    )
-    """)
-
-    # Table: catalog_items (to store full restaurant menu prices)
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS catalog_items (
+    cur.execute("DROP TABLE IF EXISTS catalog_optimized")
+    cur.execute("""
+    CREATE TABLE catalog_optimized (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
-        category TEXT,
-        item_type TEXT, -- 'PRODUCT' or 'MENU'
-        price REAL,
-        price_xl REAL,
+        clean_name TEXT,
+        route_id TEXT,
         plu TEXT,
-        image_url TEXT
-    )
-    """)
-
-    # Table: computed_rankings
-    cursor.execute("""
-    CREATE TABLE IF NOT EXISTS computed_rankings (
-        reward_id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
         category TEXT,
-        crowns INTEGER NOT NULL,
-        tier INTEGER NOT NULL,
-        standalone_price REAL,
-        menu_price REAL,
-        menu_xl_price REAL,
-        -- Nutrition
-        energy_kcal REAL,
-        proteins_g REAL,
-        fats_g REAL,
+        bk_categories TEXT,
+        protein_source TEXT,
+        cooking_method TEXT,
+        is_fried INTEGER,
+        image_url TEXT,
+        price_alone REAL,
+        price_menu REAL,
+        price_menu_ks REAL,
+        student_combo_price REAL,
+        kcal REAL,
+        protein_g REAL,
+        fat_g REAL,
         saturated_fats_g REAL,
-        carbohydrates_g REAL,
+        carbs_g REAL,
         sugars_g REAL,
         salt_g REAL,
-        -- Financial Ratios
-        euro_per_crown_solo REAL,
-        euro_per_crown_menu REAL,
-        euro_per_crown_menu_xl REAL,
-        crowns_per_euro_solo REAL,
-        -- Calorie Ratios
-        kcal_per_crown REAL,
-        kcal_per_euro_solo REAL,
-        -- Protein Ratios
-        protein_per_crown REAL,
-        protein_per_euro_solo REAL,
-        protein_density_pct REAL, -- (protein_g * 4 / kcal) * 100
-        -- Health & Penalty Metrics
-        bad_nutrients_g REAL, -- sat_fat + sugar + salt
-        bad_nutrients_per_crown REAL,
-        health_ratio REAL, -- protein / (bad_nutrients + 0.1)
-        -- Multi-profile Scores (0-100 normalized)
+        fiber_g REAL,
+        fiber_estimated INTEGER,
+        unsaturated_fats_g REAL,
+        complex_carbs_g REAL,
+        protein_per_euro REAL,
+        kcal_per_euro REAL,
+        fiber_per_euro REAL,
+        protein_caloric_density REAL,
+        fat_to_protein_ratio REAL,
+        health_ratio REAL,
+        nutri_grade TEXT,
+        high_sat INTEGER,
+        high_salt INTEGER,
+        high_sugar INTEGER,
+        good_fiber INTEGER,
+        sub_prot_cost REAL,
+        sub_prot_quality REAL,
+        sub_fiber REAL,
+        sub_clean_macro REAL,
+        cooking_bonus REAL,
+        score_clean_bulk REAL,
+        score_protein REAL,
         score_financial REAL,
+        description TEXT,
+        ingredients TEXT,
+        allergens TEXT,
+        steak_count INTEGER,
+        has_fresh_veggies INTEGER,
+        has_heavy_sauce INTEGER,
+        qualitative_tip TEXT
+    )
+    """)
+
+    cur.execute("DROP TABLE IF EXISTS rewards_optimized")
+    cur.execute("""
+    CREATE TABLE rewards_optimized (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        clean_name TEXT,
+        tier INTEGER NOT NULL,
+        tier_category TEXT,
+        type TEXT,
+        route_id TEXT,
+        category TEXT,
+        protein_source TEXT,
+        cooking_method TEXT,
+        is_fried INTEGER,
+        image_url TEXT,
+        price_alone REAL,
+        price_menu REAL,
+        price_menu_ks REAL,
+        effective_price REAL,
+        student_real_saving REAL,
+        student_effective_ct_per_crown REAL,
+        kcal REAL,
+        protein_g REAL,
+        fat_g REAL,
+        saturated_fats_g REAL,
+        carbs_g REAL,
+        sugars_g REAL,
+        salt_g REAL,
+        fiber_g REAL,
+        fiber_estimated INTEGER,
+        unsaturated_fats_g REAL,
+        complex_carbs_g REAL,
+        saturates_per_crown REAL,
+        salt_per_crown REAL,
+        sugars_per_crown REAL,
+        fiber_per_crown REAL,
+        protein_caloric_density REAL,
+        fat_to_protein_ratio REAL,
+        health_ratio REAL,
+        nutri_grade TEXT,
+        high_sat INTEGER,
+        high_salt INTEGER,
+        high_sugar INTEGER,
+        good_fiber INTEGER,
+        euro_per_crown_alone REAL,
+        euro_per_crown_menu REAL,
+        euro_per_crown_menu_ks REAL,
+        effective_euro_per_crown REAL,
+        crowns_per_euro REAL,
+        kcal_per_crown REAL,
+        kcal_per_euro REAL,
+        protein_per_crown REAL,
+        protein_per_euro REAL,
+        score_fiber REAL,
+        sub_clean_macro REAL,
+        sub_fiber REAL,
+        sub_prot_cost REAL,
+        sub_prot_quality REAL,
+        cooking_bonus REAL,
+        score_clean_bulk REAL,
+        score_financial REAL,
+        score_protein REAL,
         score_energy REAL,
-        score_muscle REAL,
         score_health REAL,
         score_composite REAL,
-        FOREIGN KEY (reward_id) REFERENCES rewards(reward_id)
+        description TEXT,
+        ingredients TEXT,
+        allergens TEXT,
+        steak_count INTEGER,
+        has_fresh_veggies INTEGER,
+        has_heavy_sauce INTEGER,
+        qualitative_tip TEXT
     )
     """)
 
     conn.commit()
     conn.close()
 
-def save_reward(reward_data: Dict[str, Any], db_path: str = DB_FILE) -> None:
+
+def _serialize_records(records: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    serialized = []
+    for rec in records:
+        copy = dict(rec)
+        for k in ("ingredients", "allergens"):
+            if isinstance(copy.get(k), list):
+                copy[k] = json.dumps(copy[k], ensure_ascii=False)
+        serialized.append(copy)
+    return serialized
+
+
+def insert_catalog(records: List[Dict[str, Any]], db_path: str = DB_FILE) -> None:
+    if not records:
+        return
+    rows = _serialize_records(records)
     conn = get_connection(db_path)
-    cursor = conn.cursor()
-    cursor.execute("""
-    INSERT OR REPLACE INTO rewards (
-        reward_id, name, category, crowns, product_id, plu,
-        standalone_price, menu_price, menu_xl_price, description, image_url
-    ) VALUES (
-        :reward_id, :name, :category, :crowns, :product_id, :plu,
-        :standalone_price, :menu_price, :menu_xl_price, :description, :image_url
+    cur = conn.cursor()
+    cols = list(rows[0].keys())
+    placeholders = ", ".join(f":{c}" for c in cols)
+    col_names = ", ".join(cols)
+    cur.executemany(
+        f"INSERT INTO catalog_optimized ({col_names}) VALUES ({placeholders})",
+        rows,
     )
-    """, reward_data)
     conn.commit()
     conn.close()
 
-def save_nutrition(nutrition_data: Dict[str, Any], db_path: str = DB_FILE) -> None:
+
+def insert_rewards(records: List[Dict[str, Any]], db_path: str = DB_FILE) -> None:
+    if not records:
+        return
+    rows = _serialize_records(records)
     conn = get_connection(db_path)
-    cursor = conn.cursor()
-    cursor.execute("""
-    INSERT OR REPLACE INTO nutrition (
-        product_id, name, weight_g, energy_kcal, energy_kj,
-        proteins_g, carbohydrates_g, sugars_g, fats_g, saturated_fats_g,
-        salt_g, sodium_mg, fiber_g, nutriscore
-    ) VALUES (
-        :product_id, :name, :weight_g, :energy_kcal, :energy_kj,
-        :proteins_g, :carbohydrates_g, :sugars_g, :fats_g, :saturated_fats_g,
-        :salt_g, :sodium_mg, :fiber_g, :nutriscore
+    cur = conn.cursor()
+    cols = list(rows[0].keys())
+    placeholders = ", ".join(f":{c}" for c in cols)
+    col_names = ", ".join(cols)
+    cur.executemany(
+        f"INSERT INTO rewards_optimized ({col_names}) VALUES ({placeholders})",
+        rows,
     )
-    """, nutrition_data)
     conn.commit()
     conn.close()
 
-def save_catalog_items(items: List[Dict[str, Any]], db_path: str = DB_FILE) -> None:
-    conn = get_connection(db_path)
-    cursor = conn.cursor()
-    for item in items:
-        cursor.execute("""
-        INSERT OR REPLACE INTO catalog_items (
-            id, name, category, item_type, price, price_xl, plu, image_url
-        ) VALUES (
-            :id, :name, :category, :item_type, :price, :price_xl, :plu, :image_url
-        )
-        """, item)
-    conn.commit()
-    conn.close()
 
 if __name__ == "__main__":
     init_db()
-    print("Database initialized successfully.")
+    print("Database schema initialized successfully.")
